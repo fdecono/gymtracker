@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="flex-1 overflow-auto">
@@ -38,15 +40,17 @@ export default function Home() {
           >
             Start a workout or create a plan to get started
           </p>
-          <button
-            className="px-6 py-3 rounded-lg font-medium transition-colors"
-            style={{
-              backgroundColor: "var(--purple-primary)",
-              color: "var(--text-primary)",
-            }}
-          >
-            Start Workout
-          </button>
+          <Link href="/workout">
+            <button
+              className="px-6 py-3 rounded-lg font-medium transition-colors"
+              style={{
+                backgroundColor: "var(--purple-primary)",
+                color: "var(--text-primary)",
+              }}
+            >
+              Start Workout
+            </button>
+          </Link>
         </div>
 
         {/* Quick Stats (Placeholder) */}
