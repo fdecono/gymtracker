@@ -16,7 +16,7 @@ last-updated: 2026-05-07
 | 0.3 | Go API architecture setup | not-started | — | 0.1 | 0.5 |
 | 0.4 | Next.js PWA setup | done | 2026-05-07 | 0.1 | 0.6 |
 | 0.5 | Backend implementation (Go + PostgreSQL) | not-started | — | 0.2, 0.3 | 0.7 |
-| 0.6 | Frontend implementation (Next.js PWA) | not-started | — | 0.4 | 0.7 |
+| 0.6 | Frontend implementation (Next.js PWA) | in-progress | — | 0.4 | 0.7 |
 | 0.7 | Docker containerization | not-started | — | 0.5, 0.6 | 0.8 |
 | 0.8 | AWS Lightsail deployment setup | not-started | — | 0.7 | — |
 
