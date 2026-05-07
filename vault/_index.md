@@ -20,7 +20,40 @@ last-updated: 2026-05-06
 - [[operations/_index|Operations]] — Execution plan, handoffs, session logs
 
 ## Key Insights
-[Populated after /blueprint foundation]
+
+### Market Validation
+- **Market gap confirmed**: No mainstream app offers coach-provided plan import
+- **Target workflow validated**: Coaches → WhatsApp/messaging → athletes manually digitize (30-60 min/week pain)
+- **Market size**: USD 14-22 billion (2026), 13-26% CAGR
+- **Key stat**: 70% of gym-goers who track report better progress
+- **Challenge**: 27.2% retention at 30 days industry average, 41% subscription fatigue
+
+### Technical Decisions Validated
+- **PWA justified**: Core functionality doesn't require sensor access, 50%+ users multi-device
+- **Offline-first critical**: Basement gyms have poor connectivity
+- **Stack confirmed**: Next.js PWA + Go + PostgreSQL + Docker/Lightsail
+- **Auth pattern**: JWT with HTTPOnly cookies (XSS protection), 15min access + 7day refresh
+- **Database**: Application-level multi-tenancy, BRIN indexes for time-series, pgx/v5 driver
+
+### UX Critical Findings
+- **Speed > features**: 1-3 tap per set logging ideal (Strong pattern)
+- **Bottom nav**: 65% better engagement vs hamburger menu
+- **Dark mode**: #121212 background, #A78BFA purple (desaturated)
+- **Touch targets**: 48dp minimum for in-workout actions
+- **Auto rest timer**: Must auto-start after set logging
+
+### Competitive Positioning
+- **Strong**: $4.99/month (speed/simplicity focus)
+- **Hevy**: $23.99/year (social/community focus)
+- **Fitbod**: $12.99/month (AI generation focus)
+- **Our edge**: Coach plan import + bulk import + free tier + WhatsApp-first workflow
+- **Pricing strategy**: Free at launch → $5-7/month premium (vs $12.99 Fitbod)
 
 ## Recent Research
-[Populated by /research runs — shows latest 5 entries]
+
+### 2026-05-06: `/blueprint foundation`
+- **Type**: Foundation research (4 parallel agents)
+- **Domains**: Competitors, Technical Architecture, UX Patterns, Market Analysis
+- **Output**: `docs/foundation/PROJECT.md` + 4 detailed research documents
+- **Key validation**: Coach plan import gap, PWA justified, offline-first critical, target workflow confirmed
+- **Next steps**: Database schema design, Go API setup, Next.js PWA setup (all unblocked)

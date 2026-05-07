@@ -53,7 +53,40 @@ vault/
 - **UI work**: Always use `/frontend-design` skill when creating or updating UI components/pages. Read `vault/design/` notes for design system context before implementing. **After implementing**, verify with preview tools: start the dev server, then use `preview_snapshot`, `preview_inspect`, `preview_console_logs`, and `preview_screenshot` to confirm the UI renders correctly, has no console errors, and matches the design intent. Fix any issues found before marking the task as done.
 
 ## Key Architecture Decisions
-[Populated after /blueprint foundation — leave empty initially]
+
+### Stack (Decided)
+- **Frontend**: Next.js 14+ App Router as PWA (not native app)
+- **Backend**: Go with clean layered architecture (handlers → services → repositories)
+- **Database**: PostgreSQL with application-level multi-tenancy (not RLS for MVP)
+- **Deployment**: Docker + AWS Lightsail (migrate to ECS when scaling needed)
+- **Database Driver**: pgx/v5 (not lib/pq or GORM)
+
+### Authentication (Decided)
+- JWT with HTTPOnly cookies (XSS protection, not localStorage)
+- Access token: 15 minutes, Refresh token: 7 days with rotation
+- CORS: Explicit origin whitelist (no wildcards)
+- Rate limiting: 10 req/sec general, 3 req/sec auth
+
+### Offline-First (Decided)
+- Service Worker: NetworkFirst for APIs, CacheFirst for assets
+- IndexedDB: Workout plans, exercise history (90 days), pending sync queue
+- Background sync for pending operations when online
+- Full functionality without internet connection
+
+### Performance (Decided)
+- BRIN indexes for time-series data (workouts) - 99% space savings
+- B-tree indexes for user lookups and exercise history
+- Virtual scrolling for long exercise lists
+- Connection pooling: (CPU cores × 2) + 1
+
+### UX Principles (Decided)
+- Dark mode only: #121212 background, #A78BFA purple primary
+- 1-3 tap maximum per set logging (Strong pattern)
+- Bottom tab navigation (65% better engagement vs hamburger menu)
+- 48dp minimum touch targets for in-workout actions
+- Auto-starting rest timer after set completion
+
+See `vault/architecture/_index.md` and `docs/foundation/tech-architecture.md` for full details.
 
 ## Documentation
 - `vault/` — Compressed, agent-optimized knowledge base (read this first)
