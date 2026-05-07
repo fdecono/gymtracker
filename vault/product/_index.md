@@ -45,11 +45,12 @@ GymTracker is a mobile-first workout tracking app built for solo gymrats who fol
 
 | Feature | Phase | Status | Spec | Priority |
 |---------|-------|--------|------|----------|
-| Plan Import (CSV/Sheets) | 0 | not-started | [[features/plan-import]] | critical |
-| Workout Logging | 0 | **implemented** | `docs/features/workout-logging/` | critical |
-| Workout History | 0 | not-started | [[features/workout-history]] | critical |
-| Rest Timer | 0 | **implemented** | Component: `RestTimer.tsx` | critical |
-| PR Tracking (Basic) | 0 | not-started | [[features/pr-tracking]] | high |
+| Plan Import (CSV/Sheets/Text) | 0 | **done** | Component: `PlanImport.tsx` | critical |
+| Workout Logging | 0 | **done** | `docs/features/workout-logging/` | critical |
+| Workout History (List + Calendar) | 0 | **done** | Components: `WorkoutCalendar.tsx`, `history/page.tsx` | critical |
+| Rest Timer | 0 | **done** | Component: `RestTimer.tsx` | critical |
+| PR Tracking (Auto-detect + Celebrate) | 0 | **done** | Components: `PRCelebration.tsx`, Hook: `usePersonalRecords.ts` | high |
+| Offline Sync Queue | 0 | **done** | Components: `SyncIndicator.tsx`, Hook: `useSyncQueue.ts` | critical |
 | Exercise Progression Charts | 1 | not-started | — | high |
 | Workout Frequency Heatmap | 1 | not-started | — | high |
 | Volume Tracking | 1 | not-started | — | medium |
