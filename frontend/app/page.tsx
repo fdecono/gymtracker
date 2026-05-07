@@ -3,15 +3,15 @@ import Link from "next/link";
 export default function Home() {
   return (
     <main className="flex-1 overflow-auto">
-      <div className="px-4 py-6">
-        <h1 className="mb-4">GymTracker</h1>
-        <p className="text-secondary mb-8">
+      <div className="px-4 py-8 md:px-6 md:py-12">
+        <h1 className="mb-3">GymTracker</h1>
+        <p style={{ color: "var(--text-secondary)" }} className="mb-10">
           Welcome to GymTracker - Your offline-first workout companion
         </p>
 
         {/* Empty State */}
         <div
-          className="rounded-lg p-8 text-center"
+          className="rounded-lg p-8 text-center mb-6"
           style={{
             backgroundColor: "var(--bg-elevated-1)",
             border: "1px solid var(--border)",
@@ -54,7 +54,7 @@ export default function Home() {
         </div>
 
         {/* Quick Stats (Placeholder) */}
-        <div className="grid grid-cols-3 gap-4 mt-6">
+        <div className="grid grid-cols-3 gap-3 md:gap-4">
           {[
             { label: "This Week", value: "0" },
             { label: "Total PRs", value: "0" },
@@ -62,7 +62,7 @@ export default function Home() {
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-lg p-4 text-center"
+              className="rounded-lg p-3 md:p-4 text-center"
               style={{
                 backgroundColor: "var(--bg-elevated-1)",
                 border: "1px solid var(--border)",

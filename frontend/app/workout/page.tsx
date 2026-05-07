@@ -54,7 +54,7 @@ export default function WorkoutPage() {
 
   return (
     <main className="flex-1 overflow-auto">
-      <div className="px-4 py-6">
+      <div className="px-4 py-8 md:px-6 md:py-12">
         {/* Workout Header */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2">

@@ -70,7 +70,7 @@ export default function ExerciseCard({
 
   return (
     <div
-      className="rounded-lg overflow-hidden mb-4"
+      className="rounded-lg overflow-hidden mb-6"
       style={{
         backgroundColor: "var(--bg-elevated-1)",
         border: isActive

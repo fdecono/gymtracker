@@ -1,7 +1,7 @@
 export default function Plans() {
   return (
     <main className="flex-1 overflow-auto">
-      <div className="px-4 py-6">
+      <div className="px-4 py-8 md:px-6 md:py-12">
         <h1 className="mb-4">Workout Plans</h1>
         <p style={{ color: "var(--text-secondary)" }} className="mb-8">
           Manage your coach-provided workout plans
