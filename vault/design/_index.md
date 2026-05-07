@@ -19,20 +19,57 @@ last-updated: 2026-05-06
 
 ## Color System
 
-**Dark Mode Palette** (Material Design approach):
-- **Background**: `#121212` (not pure black - reduces eye strain)
-- **Surface elevated**: `#1E1E1E`, `#232323` (Material elevation levels)
-- **Primary (Purple)**: `#A78BFA` (desaturated for dark mode)
-- **Text primary**: `#E0E0E0` (87% white)
-- **Contrast ratios**: WCAG AA minimum (4.5:1 for text)
+### Background Elevation (Apple Pattern)
+Following Apple's "elevation through color" (no drop shadows):
+
+| Elevation | Background | Use Case |
+|-----------|------------|----------|
+| Base (0) | `#121212` | Page background, main container |
+| Elevated (1) | `#1E1E1E` | Cards, modals, primary surfaces |
+| Elevated (2) | `#232323` | Nested cards, dropdowns |
+| Elevated (3) | `#2C2C2E` | Deeply nested elements |
+
+### Primary Colors
+- **Purple Primary**: `#A78BFA` (brand color, primary actions)
+- **Purple Hover**: `#B99DFB` (+10% lightness)
+- **Purple Pressed**: `#9570F9` (-10% lightness)
+
+### Text Hierarchy (Apple Pattern)
+- **Primary Label**: `#FFFFFF` (100% opacity, 21:1 contrast)
+- **Secondary Label**: `#E0E0E0` (87% opacity, 14:1 contrast)
+- **Tertiary Label**: `#A1A1A6` (60% opacity, 7:1 contrast)
+- **Quaternary Label**: `#6C6C70` (38% opacity, disabled)
+
+### Accent Colors (Brighter for Dark Mode)
+- **Success Green**: `#30D158` (PRs, completed)
+- **Warning Orange**: `#FF9F0A` (rest timer warnings)
+- **Error Red**: `#FF453A` (destructive actions)
+- **Info Blue**: `#0A84FF` (informational)
+
+### Borders & Separators
+- **Separator**: `#38383A` (dividers, table borders)
+- **Border Subtle**: `#3D3D3F` (card borders, inputs)
+- **Border Focus**: `#A78BFA` (input focus, active outline)
 
 **Design Rationale**:
-- Not pure black (#000000) to reduce eye strain
-- Purple primary desaturated for better dark mode legibility
-- Material elevation system for depth hierarchy
+- Not pure black (#000000) to reduce eye strain (per Apple HIG)
+- Elevation through color, not shadows (per Apple dark mode)
+- Purple primary for brand differentiation (vs competitors' blue/teal)
+- WCAG AA+ compliance for all text
 
 ## Typography
-[To be defined during component design]
+
+**Font Stack**: System fonts (-apple-system, SF Pro, Segoe UI, Roboto)
+
+**Mobile Type Scale**:
+- Display H1: 32px / 700 weight (page titles, workout name)
+- Heading H2: 24px / 600 weight (section headers, exercise names)
+- Heading H3: 20px / 600 weight (card titles)
+- Body Large: 18px / 400 weight (important body, set details)
+- Body: 16px / 400 weight (default text)
+- Body Small: 14px / 400 weight (captions, metadata)
+
+**Desktop Type Scale**: H1 → 48px, H2 → 32px, H3 → 24px (body stays same)
 
 ## Interaction Patterns
 
@@ -55,12 +92,41 @@ last-updated: 2026-05-06
 - Dark mode with purple accents
 
 ## Component Library
-[To be populated as components are designed]
+
+See full specs in `docs/design-system.md`
+
+### Key Components
+
+**Buttons**:
+- Primary: Purple `#A78BFA` background, 48px min-height
+- Secondary: Purple outline, transparent background
+- Ghost: Text link style with underline
+
+**Inputs**:
+- Standard: 48px min-height, `#1E1E1E` background
+- Number input (in-workout): 64px min-height, 24px font size (large for glanceability)
+
+**Cards**:
+- Background: `#1E1E1E` (Elevated 1)
+- Border: 1px solid `#3D3D3F`
+- Border radius: 12px
+- Padding: 16px
+
+**Bottom Navigation**:
+- Fixed, 64px height
+- Frosted glass: `rgba(30,30,30,0.9)` + backdrop blur
+- 5 tabs max: Workouts / History / Plans / Progress / Settings
+
+**Set Logging Controls**:
+- Checkbox: 48x48px (large touch target)
+- +/- steppers: 48x48px
+- Number inputs: 64px height (extra large for in-workout)
 
 ### Touch Target Guidelines
 - **In-workout actions**: 48dp minimum (large, thumb-friendly)
 - **General UI**: 44pt minimum
 - **Critical actions**: +/- buttons, checkboxes, timers
+- **Adjacent spacing**: 8px minimum between targets
 
 ## UX Research Insights
 
@@ -84,10 +150,46 @@ last-updated: 2026-05-06
 3. **Superset UI**: Vertical line + lettering or horizontal grouping?
 4. **Plate calculator**: Inline during weight input or separate tool?
 
+## Spacing System (Apple 8px Grid)
+
+Base unit: **8px**
+
+| Token | Value | Usage |
+|-------|-------|-------|
+| space-2 | 8px | Minimum tap padding, compact lists |
+| space-4 | 16px | Card padding, form field gap |
+| space-6 | 24px | Section padding, card gap |
+| space-8 | 32px | Large section padding |
+| space-12 | 48px | Page padding (top/bottom) |
+
+## Motion & Animation (Apple Patterns)
+
+**Duration**:
+- Fast: 150ms (button press, micro-interactions)
+- Normal: 250ms (modal open, navigation)
+- Slow: 400ms (page transitions)
+
+**Easing**: `cubic-bezier(0.25, 0.1, 0.25, 1)` (ease-out)
+
+**Reduced Motion**: Always respect `prefers-reduced-motion` media query
+
 ## Design North References
-[User will provide existing design research from previous projects]
+
+### Applied Research
+- `docs/design-north/apple-macbook-pro-dark.md` — Dark mode elevation, text hierarchy, components
+- `docs/design-north/apple.md` — Typography scale, spacing system, interaction patterns
+
+### Key Adaptations from Apple
+1. **Elevation model**: Color-based elevation (no shadows) — Adopted ✅
+2. **Background scale**: `#121212` → `#1E1E1E` → `#232323` → `#2C2C2E` — Adapted (started at #121212, not #000)
+3. **Text hierarchy**: 4-level opacity system — Adopted ✅
+4. **Typography**: System font stack, mobile-first scale — Adopted ✅
+5. **Spacing**: 8px base grid — Adopted ✅
+6. **Motion**: 150-400ms range, ease-out — Adopted ✅
+7. **Accent colors**: Brighter for dark mode (+10-15% vs light) — Adapted (replaced blue with purple)
 
 ## Reference Documents
-- Deep dive: [[../docs/foundation/ux-patterns.md]]
-- Product context: [[../product/_index]]
-- Architecture: [[../architecture/_index]]
+- **Master design system**: `docs/design-system.md` (full specifications)
+- Deep dive: `docs/foundation/ux-patterns.md`
+- Product context: `vault/product/_index.md`
+- Architecture: `vault/architecture/_index.md`

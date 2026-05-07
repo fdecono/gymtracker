@@ -51,6 +51,14 @@ last-updated: 2026-05-06
 
 ## Recent Research
 
+### 2026-05-07: Design System Creation
+- **Type**: Design pattern extraction + system specification
+- **Source**: Apple design research (dark mode, typography, spacing, interactions)
+- **Output**: `docs/design-system.md` (12,000+ word specification)
+- **Key adaptations**: Purple primary (vs Apple blue), #121212 base (vs #000), mobile-first scale, 48dp in-workout targets
+- **Components defined**: Buttons, inputs, cards, bottom nav, set logging controls, modals, badges
+- **Deliverables**: Color system, typography scale, spacing grid, accessibility guidelines, implementation guide
+
 ### 2026-05-06: `/blueprint foundation`
 - **Type**: Foundation research (4 parallel agents)
 - **Domains**: Competitors, Technical Architecture, UX Patterns, Market Analysis
