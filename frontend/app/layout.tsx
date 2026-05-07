@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import BottomNav from "@/components/BottomNav";
+import SyncIndicator from "@/components/SyncIndicator";
 
 export const metadata: Metadata = {
   title: "GymTracker - Workout Tracking for Coach-Led Athletes",
@@ -50,6 +51,7 @@ export default function RootLayout({
       <body className="h-full overflow-x-hidden">
         <div className="flex flex-col h-full pb-16">{children}</div>
         <BottomNav />
+        <SyncIndicator />
       </body>
     </html>
   );

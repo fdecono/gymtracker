@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import ExerciseCard from "@/components/ExerciseCard";
 import RestTimer from "@/components/RestTimer";
+import PRCelebration from "@/components/PRCelebration";
+import { useWorkouts } from "@/hooks/useWorkouts";
+import { usePersonalRecords } from "@/hooks/usePersonalRecords";
 
 // Sample workout data
 const sampleWorkout = {
@@ -40,13 +44,187 @@ const sampleWorkout = {
 };
 
 export default function WorkoutPage() {
-  const [completedExercises, setCompletedExercises] = useState<string[]>([]);
-  const [showRestTimer, setShowRestTimer] = useState(false);
+  const router = useRouter();
+  const { saveWorkout } = useWorkouts();
+  const { checkAndUpdateRecord } = usePersonalRecords();
 
-  const handleExerciseComplete = (exerciseId: string, sets: any[]) => {
-    console.log(`Exercise ${exerciseId} completed:`, sets);
+  const [workoutStartTime] = useState(Date.now());
+  const [completedExercises, setCompletedExercises] = useState<string[]>([]);
+  const [workoutSets, setWorkoutSets] = useState<any[]>([]);
+  const [showRestTimer, setShowRestTimer] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [isSaving, setIsSaving] = useState(false);
+  const [currentPR, setCurrentPR] = useState<{
+    exerciseName: string;
+    recordType: "max-weight" | "max-reps" | "max-volume";
+    newValue: number;
+    previousValue: number | null;
+  } | null>(null);
+
+  // Update duration every second
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setDuration(Math.floor((Date.now() - workoutStartTime) / 1000));
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [workoutStartTime]);
+
+  const formatDuration = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    return `${mins} min`;
+  };
+
+  const handleExerciseComplete = async (exerciseId: string, sets: any[]) => {
+    const exercise = sampleWorkout.exercises.find((e) => e.id === exerciseId);
+
+    if (exercise) {
+      // Transform sets to match IndexedDB schema
+      const transformedSets = sets.map((set, index) => ({
+        id: `set-${Date.now()}-${index}`,
+        workout_id: "", // Will be set when workout is saved
+        exercise_id: exerciseId,
+        exerciseName: exercise.name,
+        order_index: index + 1,
+        reps: set.reps,
+        weight: set.weight,
+        rpe: null,
+        is_warmup: false,
+        notes: null,
+      }));
+
+      setWorkoutSets((prev) => [...prev, ...transformedSets]);
+
+      // Check for PRs
+      await checkForPRs(exerciseId, exercise.name, sets);
+    }
+
     setCompletedExercises([...completedExercises, exerciseId]);
     setShowRestTimer(true);
+  };
+
+  const checkForPRs = async (
+    exerciseId: string,
+    exerciseName: string,
+    sets: any[]
+  ) => {
+    try {
+      // Calculate max weight
+      const maxWeight = Math.max(...sets.map((s) => s.weight || 0));
+
+      // Calculate max reps (at any weight)
+      const maxReps = Math.max(...sets.map((s) => s.reps || 0));
+
+      // Calculate max volume (weight × reps for single set)
+      const maxVolume = Math.max(
+        ...sets.map((s) => (s.weight || 0) * (s.reps || 0))
+      );
+
+      // Temporary workout ID for PR tracking
+      const tempWorkoutId = `workout-${workoutStartTime}`;
+
+      // Check max weight PR
+      if (maxWeight > 0) {
+        const weightResult = await checkAndUpdateRecord(
+          exerciseId,
+          exerciseName,
+          tempWorkoutId,
+          "max-weight",
+          maxWeight
+        );
+
+        if (weightResult.isNewRecord) {
+          setCurrentPR({
+            exerciseName,
+            recordType: "max-weight",
+            newValue: maxWeight,
+            previousValue: weightResult.previousValue,
+          });
+          return; // Show one PR at a time
+        }
+      }
+
+      // Check max reps PR
+      if (maxReps > 0) {
+        const repsResult = await checkAndUpdateRecord(
+          exerciseId,
+          exerciseName,
+          tempWorkoutId,
+          "max-reps",
+          maxReps
+        );
+
+        if (repsResult.isNewRecord) {
+          setCurrentPR({
+            exerciseName,
+            recordType: "max-reps",
+            newValue: maxReps,
+            previousValue: repsResult.previousValue,
+          });
+          return;
+        }
+      }
+
+      // Check max volume PR
+      if (maxVolume > 0) {
+        const volumeResult = await checkAndUpdateRecord(
+          exerciseId,
+          exerciseName,
+          tempWorkoutId,
+          "max-volume",
+          maxVolume
+        );
+
+        if (volumeResult.isNewRecord) {
+          setCurrentPR({
+            exerciseName,
+            recordType: "max-volume",
+            newValue: maxVolume,
+            previousValue: volumeResult.previousValue,
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Failed to check PRs:", error);
+    }
+  };
+
+  const handleFinishWorkout = async () => {
+    try {
+      setIsSaving(true);
+
+      const workout = {
+        userId: "demo-user",
+        planId: null,
+        planName: sampleWorkout.name,
+        startedAt: workoutStartTime,
+        completedAt: Date.now(),
+        durationSeconds: Math.floor((Date.now() - workoutStartTime) / 1000),
+        notes: null,
+        sets: workoutSets,
+        synced: false,
+      };
+
+      await saveWorkout(workout);
+
+      // Navigate to history
+      router.push("/history");
+    } catch (error) {
+      console.error("Failed to save workout:", error);
+      alert("Failed to save workout. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleEndWorkout = () => {
+    if (
+      confirm(
+        "Are you sure you want to end this workout? Your progress will be lost if not saved."
+      )
+    ) {
+      router.push("/");
+    }
   };
 
   const allExercisesComplete =
@@ -60,6 +238,7 @@ export default function WorkoutPage() {
           <div className="flex items-center justify-between mb-2">
             <h1>{sampleWorkout.name}</h1>
             <button
+              onClick={handleEndWorkout}
               className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
               style={{
                 backgroundColor: "transparent",
@@ -88,7 +267,7 @@ export default function WorkoutPage() {
                   d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
                 />
               </svg>
-              <span>32 min</span>
+              <span>{formatDuration(duration)}</span>
             </div>
             <div className="flex items-center gap-2">
               <svg
@@ -150,17 +329,26 @@ export default function WorkoutPage() {
             <h2 className="mb-2" style={{ color: "var(--success)" }}>
               Workout Complete!
             </h2>
-            <p style={{ color: "var(--text-secondary)" }}>
+            <p style={{ color: "var(--text-secondary)" }} className="mb-1">
               Great job! You completed all exercises.
             </p>
+            <p
+              style={{ color: "var(--text-tertiary)" }}
+              className="text-sm mb-4"
+            >
+              Duration: {formatDuration(duration)} • {workoutSets.length} total
+              sets
+            </p>
             <button
-              className="mt-4 px-6 py-3 rounded-lg font-medium transition-colors"
+              onClick={handleFinishWorkout}
+              disabled={isSaving}
+              className="px-6 py-3 rounded-lg font-medium transition-colors disabled:opacity-50"
               style={{
                 backgroundColor: "var(--success)",
                 color: "var(--text-primary)",
               }}
             >
-              Finish & Save
+              {isSaving ? "Saving..." : "Finish & Save"}
             </button>
           </div>
         )}
@@ -179,6 +367,17 @@ export default function WorkoutPage() {
           ))}
         </div>
       </div>
+
+      {/* PR Celebration Modal */}
+      {currentPR && (
+        <PRCelebration
+          exerciseName={currentPR.exerciseName}
+          recordType={currentPR.recordType}
+          newValue={currentPR.newValue}
+          previousValue={currentPR.previousValue}
+          onDismiss={() => setCurrentPR(null)}
+        />
+      )}
     </main>
   );
 }
