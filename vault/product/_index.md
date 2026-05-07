@@ -2,7 +2,7 @@
 title: Product Overview
 type: index
 category: product
-last-updated: 2026-05-06
+last-updated: 2026-05-07
 ---
 
 # Product Overview
@@ -46,9 +46,9 @@ GymTracker is a mobile-first workout tracking app built for solo gymrats who fol
 | Feature | Phase | Status | Spec | Priority |
 |---------|-------|--------|------|----------|
 | Plan Import (CSV/Sheets) | 0 | not-started | [[features/plan-import]] | critical |
-| Workout Logging | 0 | not-started | [[features/workout-logging]] | critical |
+| Workout Logging | 0 | **implemented** | `docs/features/workout-logging/` | critical |
 | Workout History | 0 | not-started | [[features/workout-history]] | critical |
-| Rest Timer | 0 | not-started | [[features/rest-timer]] | critical |
+| Rest Timer | 0 | **implemented** | Component: `RestTimer.tsx` | critical |
 | PR Tracking (Basic) | 0 | not-started | [[features/pr-tracking]] | high |
 | Exercise Progression Charts | 1 | not-started | — | high |
 | Workout Frequency Heatmap | 1 | not-started | — | high |

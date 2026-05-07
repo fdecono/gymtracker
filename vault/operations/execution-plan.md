@@ -37,7 +37,7 @@ last-updated: 2026-05-07
 ## Unblocked Now
 - **0.2**: Database schema design (PostgreSQL)
 - **0.3**: Go API architecture setup
-- **0.6**: Frontend implementation (Next.js PWA) — NEWLY UNBLOCKED
+- **0.6**: Frontend implementation (Next.js PWA) — IN PROGRESS (workout logging UI done, needs IndexedDB + plan import)
 
 ## Blocked
 - 0.5 — blocked by 0.2, 0.3 (backend + database schema)
