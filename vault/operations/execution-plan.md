@@ -17,7 +17,7 @@ last-updated: 2026-05-07
 | 0.4 | Next.js PWA setup | done | 2026-05-07 | 0.1 | 0.6 |
 | 0.5 | Backend implementation (Go + PostgreSQL) | done | 2026-05-07 | 0.2, 0.3 | 0.7 |
 | 0.6 | Frontend implementation (Next.js PWA) | done | 2026-05-07 | 0.4 | 0.7 |
-| 0.7 | Docker containerization | not-started | — | 0.5, 0.6 | 0.8 |
+| 0.7 | Docker containerization | done | 2026-05-08 | 0.5, 0.6 | 0.8 |
 | 0.8 | AWS Lightsail deployment setup | not-started | — | 0.7 | — |
 
 ## Dependency Graph
@@ -25,20 +25,20 @@ last-updated: 2026-05-07
 0.1 Foundation Research ✓ DONE
  ├─► 0.2 Database schema design ✓ DONE
  │    └─► 0.5 Backend implementation ✓ DONE
- │         └─► 0.7 Docker containerization [NEWLY UNBLOCKED]
- │              └─► 0.8 AWS deployment
+ │         └─► 0.7 Docker containerization ✓ DONE
+ │              └─► 0.8 AWS deployment [NEWLY UNBLOCKED]
  ├─► 0.3 Go API architecture ✓ DONE
  │    └─► 0.5 Backend implementation ✓ DONE
  └─► 0.4 Next.js PWA setup ✓ DONE
       └─► 0.6 Frontend implementation ✓ DONE
-           └─► 0.7 Docker containerization [NEWLY UNBLOCKED]
+           └─► 0.7 Docker containerization ✓ DONE
 ```
 
 ## Unblocked Now
-- **0.7**: Docker containerization (both frontend and backend complete)
+- **0.8**: AWS Lightsail deployment (containerization complete)
 
 ## Blocked
-- 0.8 — blocked by 0.7 (containerization)
+None - MVP tasks can proceed to deployment
 
 ## Known Issues (Open)
 None
