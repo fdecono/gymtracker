@@ -59,24 +59,59 @@ export default function PlanImport({ onImport, onCancel }: PlanImportProps) {
   const parseText = (text: string): ParsedExercise[] => {
     const lines = text.trim().split("\n");
     const exercises: ParsedExercise[] = [];
+    let currentSection = "";
+    let pendingNotes: string[] = [];
 
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
+    // Extract plan name from first line if it looks like a title
+    const firstLine = lines[0]?.trim();
+    if (firstLine && !firstLine.startsWith("•") && !firstLine.includes("→") && !firstLine.includes(":")) {
+      // Auto-populate plan name from first line
+      if (!planName && firstLine.length < 100) {
+        setPlanName(firstLine.replace(/^DÍA\s+\d+\s*[—-]\s*/i, "").trim());
+      }
+    }
 
-      // Pattern: "Exercise Name: 3 sets x 8-10 reps @ 185 lbs"
-      // Also support: "Exercise Name: 3x8-10 @ 185"
-      // Also support: "Exercise Name - 3 sets of 8-10 reps"
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i].trim();
+      if (!line) continue;
 
-      let match = trimmed.match(/^(.+?):\s*(\d+)\s*(?:sets?)?\s*x\s*(.+?)(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?)?$/i);
+      // Remove bullet points and arrows at start of line
+      const cleanLine = line.replace(/^[•·∙▪▫-]\s*/, "").trim();
 
-      if (!match) {
-        match = trimmed.match(/^(.+?):\s*(\d+)x(.+?)(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?)?$/i);
+      // Skip section headers (lines with emojis or all caps headers)
+      if (/^[🔥🏋️➕🏃💪🎯⚡🔴🟢🔵⭐]/.test(line) ||
+          /^[A-ZÁÉÍÓÚÑ\s]{5,}/.test(line) ||
+          line.startsWith("#")) {
+        currentSection = cleanLine;
+        pendingNotes = [];
+        continue;
       }
 
-      if (!match) {
-        match = trimmed.match(/^(.+?)\s*-\s*(\d+)\s*(?:sets?)?\s*(?:of|x)\s*(.+?)(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?)?$/i);
+      // Pattern 1: "Exercise → 10x3" or "Exercise → 20"
+      let match = cleanLine.match(/^(.+?)\s*[→->]\s*(\d+)(?:x(\d+(?:-\d+)?))?(?:\s*@?\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?)?$/i);
+
+      if (match) {
+        const [, name, setsOrReps, reps, weight] = match;
+        const exerciseName = name.trim();
+
+        // If only one number, treat as reps with 3 sets default
+        // If two numbers (10x3), first is sets, second is reps
+        const targetSets = reps ? parseInt(setsOrReps) : 3;
+        const targetReps = reps || setsOrReps;
+
+        exercises.push({
+          exerciseName,
+          targetSets,
+          targetReps,
+          targetWeight: weight ? parseFloat(weight) : null,
+          notes: pendingNotes.length > 0 ? pendingNotes.join(" | ") : (currentSection || null),
+        });
+        pendingNotes = [];
+        continue;
       }
+
+      // Pattern 2: "Exercise Name: 3 sets x 8-10 reps @ 185 lbs"
+      match = cleanLine.match(/^(.+?):\s*(\d+)\s*(?:sets?)?\s*x\s*(.+?)(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?)?$/i);
 
       if (match) {
         const [, name, sets, reps, weight] = match;
@@ -85,8 +120,47 @@ export default function PlanImport({ onImport, onCancel }: PlanImportProps) {
           targetSets: parseInt(sets),
           targetReps: reps.trim().replace(/\s*reps?/i, ""),
           targetWeight: weight ? parseFloat(weight) : null,
-          notes: null,
+          notes: pendingNotes.length > 0 ? pendingNotes.join(" | ") : (currentSection || null),
         });
+        pendingNotes = [];
+        continue;
+      }
+
+      // Pattern 3: "Exercise Name: 3x8-10 @ 185"
+      match = cleanLine.match(/^(.+?):\s*(\d+)x(.+?)(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?)?$/i);
+
+      if (match) {
+        const [, name, sets, reps, weight] = match;
+        exercises.push({
+          exerciseName: name.trim(),
+          targetSets: parseInt(sets),
+          targetReps: reps.trim().replace(/\s*reps?/i, ""),
+          targetWeight: weight ? parseFloat(weight) : null,
+          notes: pendingNotes.length > 0 ? pendingNotes.join(" | ") : (currentSection || null),
+        });
+        pendingNotes = [];
+        continue;
+      }
+
+      // Pattern 4: "Exercise Name - 3 sets of 8-10 reps"
+      match = cleanLine.match(/^(.+?)\s*[-–—]\s*(\d+)\s*(?:sets?)?\s*(?:of|x|de)\s*(.+?)(?:\s*@\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?)?$/i);
+
+      if (match) {
+        const [, name, sets, reps, weight] = match;
+        exercises.push({
+          exerciseName: name.trim(),
+          targetSets: parseInt(sets),
+          targetReps: reps.trim().replace(/\s*reps?/i, ""),
+          targetWeight: weight ? parseFloat(weight) : null,
+          notes: pendingNotes.length > 0 ? pendingNotes.join(" | ") : (currentSection || null),
+        });
+        pendingNotes = [];
+        continue;
+      }
+
+      // If line doesn't match any pattern, treat as note/instruction for next exercise
+      if (cleanLine.length < 150 && !cleanLine.match(/^[A-ZÁÉÍÓÚÑ\s]+$/)) {
+        pendingNotes.push(cleanLine);
       }
     }
 
@@ -323,7 +397,7 @@ export default function PlanImport({ onImport, onCancel }: PlanImportProps) {
               {`Exercise Name, Sets, Reps, Weight, Notes
 Bench Press, 4, 8-10, 185,
 Overhead Press, 3, 10-12, 95,
-Incline DB Press, 3, 10-12, 60,`}
+Sentadilla, 10, 3, 100, Principal`}
             </pre>
           </div>
         </div>
@@ -337,7 +411,13 @@ Incline DB Press, 3, 10-12, 60,`}
 Examples:
 Bench Press: 4 sets x 8-10 reps @ 185 lbs
 Overhead Press: 3x10-12 @ 95
-Incline DB Press - 3 sets of 10-12 @ 60`}
+Incline DB Press - 3 sets of 10-12 @ 60
+
+Spanish format:
+🏋️ Principal
+• Sentadilla → 10x3
+• Press Banca → 4x8-10 @ 185
+• Peso Muerto → 5x5`}
             className="w-full h-64 px-4 py-3 rounded-lg resize-none mb-4"
             style={{
               backgroundColor: "var(--bg-elevated-2)",
