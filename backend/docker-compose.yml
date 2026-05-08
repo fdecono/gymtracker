@@ -19,6 +19,32 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - gymtracker-network
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gymtracker-api
+    environment:
+      DATABASE_URL: postgres://gymtracker:password@postgres:5432/gymtracker?sslmode=disable
+      JWT_SECRET: dev-secret-change-in-production
+      PORT: 8080
+      FRONTEND_URL: http://localhost:3000
+      ENVIRONMENT: development
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gymtracker-network
+    restart: unless-stopped
 
 volumes:
   postgres_data:
+
+networks:
+  gymtracker-network:
+    driver: bridge
