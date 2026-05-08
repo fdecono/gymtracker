@@ -88,7 +88,7 @@ export default function PlanImport({ onImport, onCancel }: PlanImportProps) {
       }
 
       // Pattern 1: "Exercise → 10x3" or "Exercise → 20"
-      let match = cleanLine.match(/^(.+?)\s*[→->]\s*(\d+)(?:x(\d+(?:-\d+)?))?(?:\s*@?\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?)?$/i);
+      let match = cleanLine.match(/^(.+?)\s*[→\->]\s*(\d+)(?:x(\d+(?:-\d+)?))?(?:\s*@?\s*(\d+(?:\.\d+)?)\s*(?:lbs?|kg)?)?$/i);
 
       if (match) {
         const [, name, setsOrReps, reps, weight] = match;
