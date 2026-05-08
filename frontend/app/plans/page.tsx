@@ -35,12 +35,20 @@ export default function Plans() {
         notes: ex.notes,
       }));
 
+      // Wrap exercises in a default "Main" section
       await savePlan({
         userId: "demo-user",
         name: planData.name,
         description: planData.description,
         isActive: true,
-        exercises,
+        sections: [
+          {
+            id: `section-${Date.now()}`,
+            name: "Main",
+            kind: "main",
+            exercises,
+          },
+        ],
       });
 
       setShowImport(false);
@@ -242,7 +250,13 @@ export default function Plans() {
                           d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
                         />
                       </svg>
-                      <span>{plan.exercises.length} exercises</span>
+                      <span>
+                        {plan.sections.reduce(
+                          (total, section) => total + section.exercises.length,
+                          0
+                        )}{" "}
+                        exercises
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -256,40 +270,61 @@ export default function Plans() {
                       backgroundColor: "var(--bg-elevated-2)",
                     }}
                   >
-                    {/* Exercises List */}
-                    <div className="mb-4 space-y-2">
-                      {selectedPlanData.exercises.map((exercise) => (
-                        <div
-                          key={exercise.id}
-                          className="p-3 rounded-lg"
-                          style={{ backgroundColor: "var(--bg-elevated-3)" }}
-                        >
-                          <div
-                            className="font-medium mb-1"
-                            style={{ color: "var(--text-primary)" }}
-                          >
-                            {exercise.exerciseName}
-                          </div>
-                          <div
-                            className="text-sm flex items-center gap-3"
-                            style={{ color: "var(--text-secondary)" }}
-                          >
-                            <span>
-                              {exercise.targetSets} sets × {exercise.targetReps}{" "}
-                              reps
-                            </span>
-                            {exercise.targetWeight && (
-                              <span>@ {exercise.targetWeight} lbs</span>
-                            )}
-                          </div>
-                          {exercise.notes && (
-                            <div
-                              className="text-sm mt-1"
-                              style={{ color: "var(--text-tertiary)" }}
+                    {/* Sections & Exercises List */}
+                    <div className="mb-4 space-y-4">
+                      {selectedPlanData.sections.map((section) => (
+                        <div key={section.id}>
+                          {/* Section Header */}
+                          <div className="mb-2">
+                            <h4
+                              className="font-semibold text-sm uppercase tracking-wide"
+                              style={{ color: "var(--text-secondary)" }}
                             >
-                              {exercise.notes}
-                            </div>
-                          )}
+                              {section.name}
+                              {section.rounds && ` • ${section.rounds} rounds`}
+                              {section.time && ` • ${section.time} min`}
+                            </h4>
+                          </div>
+
+                          {/* Section Exercises */}
+                          <div className="space-y-2">
+                            {section.exercises.map((exercise) => (
+                              <div
+                                key={exercise.id}
+                                className="p-3 rounded-lg"
+                                style={{
+                                  backgroundColor: "var(--bg-elevated-3)",
+                                }}
+                              >
+                                <div
+                                  className="font-medium mb-1"
+                                  style={{ color: "var(--text-primary)" }}
+                                >
+                                  {exercise.exerciseName}
+                                </div>
+                                <div
+                                  className="text-sm flex items-center gap-3"
+                                  style={{ color: "var(--text-secondary)" }}
+                                >
+                                  <span>
+                                    {exercise.targetSets} sets ×{" "}
+                                    {exercise.targetReps} reps
+                                  </span>
+                                  {exercise.targetWeight && (
+                                    <span>@ {exercise.targetWeight} lbs</span>
+                                  )}
+                                </div>
+                                {exercise.notes && (
+                                  <div
+                                    className="text-sm mt-1"
+                                    style={{ color: "var(--text-tertiary)" }}
+                                  >
+                                    {exercise.notes}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       ))}
                     </div>

@@ -1,7 +1,7 @@
 ---
 title: Execution Plan
 type: execution-plan
-current-phase: "Phase 0 — MVP"
+current-phase: "Phase 1 — Design System Implementation"
 last-updated: 2026-05-08
 ---
 
@@ -24,7 +24,7 @@ last-updated: 2026-05-08
 
 | ID | Task | Status | Completed | Depends On | Blocks |
 |----|------|--------|-----------|------------|--------|
-| 1.1 | Schema migration: Section-based workouts | not-started | — | 0.8 | 1.2, 1.3 |
+| 1.1 | Schema migration: Section-based workouts | done | 2026-05-08 | 0.8 | 1.2, 1.3 |
 | 1.2 | Message parser implementation | not-started | — | 1.1 | 1.4 |
 | 1.3 | Home screen redesign (Today's plan card) | not-started | — | 1.1 | — |
 | 1.4 | Upload screen (Paste + Manual modes) | not-started | — | 1.2 | — |
@@ -56,11 +56,11 @@ last-updated: 2026-05-08
 
 ### Phase 1 Internal Dependencies
 ```
-1.1 Schema migration (sections)
- ├─► 1.2 Message parser
+1.1 Schema migration (sections) ✓ DONE
+ ├─► 1.2 Message parser [NEWLY UNBLOCKED]
  │    └─► 1.4 Upload screen
- ├─► 1.3 Home screen redesign
- └─► 1.5 Workout preview
+ ├─► 1.3 Home screen redesign [NEWLY UNBLOCKED]
+ └─► 1.5 Workout preview [NEWLY UNBLOCKED]
       └─► 1.6 Active workout (List)
            ├─► 1.7 Session summary
            │    ├─► 1.9 Progress charts
@@ -72,12 +72,12 @@ last-updated: 2026-05-08
 
 ## Unblocked Now
 - **0.8**: AWS Lightsail deployment (containerization complete)
+- **1.2**: Message parser implementation (schema migration complete)
+- **1.3**: Home screen redesign (schema migration complete)
+- **1.5**: Workout preview screen (schema migration complete)
 
 ## Blocked (Phase 1)
-- **1.1-1.12**: Blocked by 0.8 (deployment should complete first to establish baseline)
-- **1.2**: Blocked by 1.1 (needs section-based schema)
 - **1.4**: Blocked by 1.2 (needs parser logic)
-- **1.5**: Blocked by 1.1 (needs section display)
 - **1.6**: Blocked by 1.5 (preview → active flow)
 - **1.7-1.12**: Blocked by 1.6 (core workout logging must work first)
 

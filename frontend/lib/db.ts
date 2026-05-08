@@ -16,15 +16,24 @@ interface GymTrackerDB extends DBSchema {
       isActive: boolean;
       createdAt: number;
       updatedAt: number;
-      exercises: {
+      day?: number; // Optional day number from message parser
+      sections: {
         id: string;
-        exerciseId: string;
-        exerciseName: string;
-        orderIndex: number;
-        targetSets: number;
-        targetReps: string; // e.g., "8-12" or "10"
-        targetWeight: number | null;
-        notes: string | null;
+        name: string;
+        kind: "warmup" | "power" | "main" | "aux";
+        rounds?: number;
+        time?: number; // Duration in minutes
+        notes?: string;
+        exercises: {
+          id: string;
+          exerciseId: string;
+          exerciseName: string;
+          orderIndex: number;
+          targetSets: number;
+          targetReps: string; // e.g., "8-12" or "10"
+          targetWeight: number | null;
+          notes: string | null;
+        }[];
       }[];
     };
     indexes: { "by-user": string; "by-active": number };
@@ -110,50 +119,91 @@ export async function initDB(): Promise<IDBPDatabase<GymTrackerDB>> {
     return dbInstance;
   }
 
-  dbInstance = await openDB<GymTrackerDB>("gymtracker", 1, {
-    upgrade(db) {
-      // Plans store
-      if (!db.objectStoreNames.contains("plans")) {
-        const plansStore = db.createObjectStore("plans", { keyPath: "id" });
-        plansStore.createIndex("by-user", "userId");
-        plansStore.createIndex("by-active", "isActive");
+  dbInstance = await openDB<GymTrackerDB>("gymtracker", 2, {
+    upgrade(db, oldVersion, newVersion, transaction) {
+      // Version 1: Initial schema
+      if (oldVersion < 1) {
+        // Plans store
+        if (!db.objectStoreNames.contains("plans")) {
+          const plansStore = db.createObjectStore("plans", { keyPath: "id" });
+          plansStore.createIndex("by-user", "userId");
+          plansStore.createIndex("by-active", "isActive");
+        }
+
+        // Exercises store
+        if (!db.objectStoreNames.contains("exercises")) {
+          const exercisesStore = db.createObjectStore("exercises", {
+            keyPath: "id",
+          });
+          exercisesStore.createIndex("by-muscle-group", "muscleGroup");
+          exercisesStore.createIndex("by-user", "userId");
+        }
+
+        // Workouts store
+        if (!db.objectStoreNames.contains("workouts")) {
+          const workoutsStore = db.createObjectStore("workouts", {
+            keyPath: "id",
+          });
+          workoutsStore.createIndex("by-user", "userId");
+          workoutsStore.createIndex("by-date", "startedAt");
+          workoutsStore.createIndex("by-sync", "synced");
+        }
+
+        // Sync queue store
+        if (!db.objectStoreNames.contains("sync-queue")) {
+          const syncQueueStore = db.createObjectStore("sync-queue", {
+            keyPath: "id",
+          });
+          syncQueueStore.createIndex("by-entity", "entity");
+          syncQueueStore.createIndex("by-created", "createdAt");
+        }
+
+        // Personal records store
+        if (!db.objectStoreNames.contains("personal-records")) {
+          const prStore = db.createObjectStore("personal-records", {
+            keyPath: "id",
+          });
+          prStore.createIndex("by-exercise", "exerciseId");
+          prStore.createIndex("by-date", "achievedAt");
+        }
       }
 
-      // Exercises store
-      if (!db.objectStoreNames.contains("exercises")) {
-        const exercisesStore = db.createObjectStore("exercises", {
-          keyPath: "id",
-        });
-        exercisesStore.createIndex("by-muscle-group", "muscleGroup");
-        exercisesStore.createIndex("by-user", "userId");
-      }
+      // Version 2: Migrate plans from flat exercises to section-based
+      if (oldVersion < 2) {
+        const plansStore = transaction.objectStore("plans");
+        plansStore.openCursor().then(function migratePlan(cursor) {
+          if (!cursor) return;
 
-      // Workouts store
-      if (!db.objectStoreNames.contains("workouts")) {
-        const workoutsStore = db.createObjectStore("workouts", {
-          keyPath: "id",
-        });
-        workoutsStore.createIndex("by-user", "userId");
-        workoutsStore.createIndex("by-date", "startedAt");
-        workoutsStore.createIndex("by-sync", "synced");
-      }
+          const plan = cursor.value as any;
 
-      // Sync queue store
-      if (!db.objectStoreNames.contains("sync-queue")) {
-        const syncQueueStore = db.createObjectStore("sync-queue", {
-          keyPath: "id",
-        });
-        syncQueueStore.createIndex("by-entity", "entity");
-        syncQueueStore.createIndex("by-created", "createdAt");
-      }
+          // Migrate old format (exercises array) to new format (sections array)
+          if (plan.exercises && !plan.sections) {
+            plan.sections = [
+              {
+                id: `section-${Date.now()}-${Math.random()
+                  .toString(36)
+                  .substr(2, 9)}`,
+                name: "Main",
+                kind: "main" as const,
+                exercises: plan.exercises.map((ex: any) => ({
+                  id: ex.id,
+                  exerciseId: ex.exerciseId,
+                  exerciseName: ex.exerciseName,
+                  orderIndex: ex.orderIndex,
+                  targetSets: ex.targetSets,
+                  targetReps: ex.targetReps,
+                  targetWeight: ex.targetWeight,
+                  notes: ex.notes,
+                })),
+              },
+            ];
+            delete plan.exercises;
 
-      // Personal records store
-      if (!db.objectStoreNames.contains("personal-records")) {
-        const prStore = db.createObjectStore("personal-records", {
-          keyPath: "id",
+            cursor.update(plan).then(() => cursor.continue().then(migratePlan));
+          } else {
+            cursor.continue().then(migratePlan);
+          }
         });
-        prStore.createIndex("by-exercise", "exerciseId");
-        prStore.createIndex("by-date", "achievedAt");
       }
     },
   });
@@ -184,6 +234,8 @@ export function closeDB(): void {
 // Export types for use in components
 export type { GymTrackerDB };
 export type Plan = GymTrackerDB["plans"]["value"];
+export type PlanSection = Plan["sections"][number];
+export type PlanExercise = PlanSection["exercises"][number];
 export type Exercise = GymTrackerDB["exercises"]["value"];
 export type Workout = GymTrackerDB["workouts"]["value"];
 export type SyncQueueItem = GymTrackerDB["sync-queue"]["value"];

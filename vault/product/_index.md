@@ -2,7 +2,7 @@
 title: Product Overview
 type: index
 category: product
-last-updated: 2026-05-07
+last-updated: 2026-05-08
 ---
 
 # Product Overview
@@ -11,9 +11,11 @@ last-updated: 2026-05-07
 GymTracker is a mobile-first workout tracking app built for solo gymrats who follow coach-provided workout plans. Our mission is to eliminate the friction between receiving plans via WhatsApp/messaging apps and logging workouts, making plan digitization effortless and compliance tracking transparent.
 
 ## Current Phase
-**Phase 0 — MVP**: Plan management + workout logging + history
+**Phase 1 — Design System Implementation**: High-fidelity UI with section-based workouts
 
-**Goal**: Validate product-market fit for coach plan import use case
+**Goal**: Implement full design handoff from Claude Design, including message parser and 8 screens
+
+**Previous Phase**: Phase 0 — MVP (completed 2026-05-08)
 
 **Success Metrics**:
 - 40%+ retention at 30 days (beat 27.2% industry average)
@@ -51,10 +53,19 @@ GymTracker is a mobile-first workout tracking app built for solo gymrats who fol
 | Rest Timer | 0 | **done** | Component: `RestTimer.tsx` | critical |
 | PR Tracking (Auto-detect + Celebrate) | 0 | **done** | Components: `PRCelebration.tsx`, Hook: `usePersonalRecords.ts` | high |
 | Offline Sync Queue | 0 | **done** | Components: `SyncIndicator.tsx`, Hook: `useSyncQueue.ts` | critical |
-| Exercise Progression Charts | 1 | not-started | — | high |
-| Workout Frequency Heatmap | 1 | not-started | — | high |
-| Volume Tracking | 1 | not-started | — | medium |
-| Body Composition | 1 | not-started | — | medium |
+| Schema Migration (Section-based) | 1 | **done** | `frontend/lib/db.ts` v2 | critical |
+| Message Parser (WhatsApp → JSON) | 1 | not-started | `vault/product/design-handoff-overview.md` | critical |
+| Home Screen Redesign | 1 | not-started | `vault/product/design-implementation-plan.md` | high |
+| Upload Screen (Paste + Manual) | 1 | not-started | Design handoff | critical |
+| Workout Preview Screen | 1 | not-started | Design handoff | high |
+| Active Workout (List variant) | 1 | not-started | Design handoff | critical |
+| Session Summary Screen | 1 | not-started | Design handoff | high |
+| Session Detail Screen | 1 | not-started | Design handoff | medium |
+| Progress Charts (Volume + e1RM) | 1 | not-started | Design handoff | high |
+| Active Workout (Focus variant) | 1 | not-started | Design handoff | low |
+| Active Workout (Ledger variant) | 1 | not-started | Design handoff | low |
+| Polish (Animations + Offline) | 1 | not-started | Design handoff | medium |
+| iOS Capacitor Setup | deferred | not-started | `vault/product/ios-capacitor-plan.md` | high |
 
 ### Future Features
 - Bulk Import (25-40+ plans) - text parsing, OCR, AI-assisted
