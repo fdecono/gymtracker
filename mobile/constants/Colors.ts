@@ -1,19 +1,31 @@
-const tintColorLight = '#2f95dc';
-const tintColorDark = '#fff';
+/**
+ * GymTracker Color Palette
+ * Dark mode only - using tokens from Tokens.ts
+ */
 
-export default {
-  light: {
-    text: '#000',
-    background: '#fff',
-    tint: tintColorLight,
-    tabIconDefault: '#ccc',
-    tabIconSelected: tintColorLight,
-  },
-  dark: {
-    text: '#fff',
-    background: '#000',
-    tint: tintColorDark,
-    tabIconDefault: '#ccc',
-    tabIconSelected: tintColorDark,
-  },
-};
+import { Tokens } from './Tokens';
+
+/**
+ * Theme colors for GymTracker
+ * Since we're dark mode only, we export a single theme
+ */
+export const Colors = {
+  /** Primary text color */
+  text: Tokens.text.primary,
+  /** Page background color */
+  background: Tokens.bg.base,
+  /** Primary tint (purple accent) */
+  tint: Tokens.accent.primary,
+  /** Default tab icon color */
+  tabIconDefault: Tokens.text.tertiary,
+  /** Selected tab icon color */
+  tabIconSelected: Tokens.accent.primary,
+  /** Card background */
+  card: Tokens.bg.elevated1,
+  /** Border color */
+  border: Tokens.border.subtle,
+  /** Notification badge */
+  notification: Tokens.status.error,
+} as const;
+
+export default Colors;
