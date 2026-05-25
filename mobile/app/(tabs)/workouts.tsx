@@ -1,0 +1,323 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  SafeAreaView,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Plan } from '@/lib/database';
+import { getPlans } from '@/lib/database-operations';
+import { seedDatabase } from '@/lib/seed-data';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { SectionPill } from '@/components/SectionPill';
+import { Tokens } from '@/constants/Tokens';
+import { Typography } from '@/constants/Typography';
+
+/**
+ * Home / Workouts Screen
+ * Shows today's active plan + list of saved plans
+ *
+ * Design spec: 01-home (README.md §1)
+ */
+export default function WorkoutsScreen() {
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadPlans();
+  }, []);
+
+  const loadPlans = () => {
+    try {
+      let allPlans = getPlans('demo-user');
+
+      // Seed database if empty
+      if (allPlans.length === 0) {
+        seedDatabase();
+        allPlans = getPlans('demo-user');
+      }
+
+      setPlans(allPlans);
+    } catch (error) {
+      console.error('Failed to load plans:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const todaysPlan = plans.find((p) => p.isActive);
+  const savedPlans = plans.filter((p) => !p.isActive);
+
+  // Format date (iOS style: "Mon, May 25")
+  const today = new Date();
+  const dateLabel = today.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+
+  // Calculate plan metadata
+  const getPlanMeta = (plan: Plan) => {
+    const exerciseCount = plan.sections.reduce(
+      (sum, section) => sum + section.exercises.length,
+      0
+    );
+    const setCount = plan.sections.reduce(
+      (sum, section) =>
+        sum +
+        section.exercises.reduce((s, ex) => s + ex.targetSets, 0),
+      0
+    );
+    // Rough estimate: 3 min per set + 5 min warmup per section
+    const estMin = Math.round(setCount * 3 + plan.sections.length * 5);
+
+    return { exerciseCount, setCount, estMin };
+  };
+
+  // Calculate "last done" (mock for now)
+  const getLastDone = (plan: Plan) => {
+    const daysSinceCreated = Math.floor(
+      (Date.now() - plan.updatedAt) / (1000 * 60 * 60 * 24)
+    );
+    if (daysSinceCreated === 0) return 'Today';
+    if (daysSinceCreated === 1) return 'Yesterday';
+    return `${daysSinceCreated}d ago`;
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.content}>
+          <Text style={Typography.body}>Loading...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView style={styles.scrollView}>
+        <View style={styles.content}>
+          {/* Header */}
+          <Text style={styles.dateLabel}>{dateLabel}</Text>
+          <Text style={Typography.h1}>Workouts</Text>
+
+          {/* Today's Plan Card */}
+          {todaysPlan && (
+            <LinearGradient
+              colors={['rgba(167, 139, 250, 0.15)', '#1E1E1E']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.todayCard}
+            >
+              <Text style={styles.todayEyebrow}>TODAY'S PLAN</Text>
+              <Text style={styles.todayTitle}>{todaysPlan.name}</Text>
+              <View style={styles.todayActions}>
+                <Button
+                  title="Start workout"
+                  onPress={() => console.log('Start workout')}
+                  variant="primary"
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  title="Preview"
+                  onPress={() => console.log('Preview')}
+                  variant="secondary"
+                  style={{ minWidth: 100 }}
+                />
+              </View>
+            </LinearGradient>
+          )}
+
+          {/* Saved Plans Header */}
+          <View style={styles.savedHeader}>
+            <Text style={styles.savedHeaderText}>
+              Saved plans · {savedPlans.length}
+            </Text>
+            <TouchableOpacity style={styles.addPill}>
+              <Text style={styles.addPillText}>+ Add</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Saved Plans List */}
+          {savedPlans.map((plan) => {
+            const meta = getPlanMeta(plan);
+            const lastDone = getLastDone(plan);
+
+            return (
+              <Card
+                key={plan.id}
+                variant="default"
+                onPress={() => console.log('Navigate to plan', plan.id)}
+                style={styles.planCard}
+              >
+                {/* Eyebrow: Day + Last Done */}
+                <View style={styles.planEyebrow}>
+                  <Text style={styles.planDay}>Día {plan.day}</Text>
+                  <Text style={styles.planDot}> · </Text>
+                  <Text style={styles.planLastDone}>{lastDone}</Text>
+                </View>
+
+                {/* Title */}
+                <Text style={styles.planTitle}>{plan.name}</Text>
+
+                {/* Meta */}
+                <Text style={styles.planMeta}>
+                  {meta.exerciseCount} exercises · {meta.setCount} sets · ~
+                  {meta.estMin}min
+                </Text>
+
+                {/* Section Pills */}
+                <View style={styles.sectionPills}>
+                  {plan.sections.map((section) => (
+                    <SectionPill
+                      key={section.id}
+                      kind={section.kind}
+                      name={section.name}
+                    />
+                  ))}
+                </View>
+              </Card>
+            );
+          })}
+
+          {/* Empty State */}
+          {plans.length === 0 && (
+            <Card style={{ marginTop: Tokens.spacing.xl }}>
+              <Text style={[Typography.body, { textAlign: 'center' }]}>
+                No plans yet
+              </Text>
+              <Button
+                title="Upload your first plan"
+                onPress={() => console.log('Navigate to upload')}
+                variant="primary"
+                style={{ marginTop: Tokens.spacing.lg }}
+              />
+            </Card>
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Tokens.bg.base,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: Tokens.layout.pageHorizontal,
+    paddingTop: Tokens.layout.safeTop,
+    paddingBottom: Tokens.layout.safeBottom + Tokens.layout.bottomNavHeight,
+  },
+
+  // Header
+  dateLabel: {
+    fontSize: Tokens.fontSize.captionIOS,
+    color: Tokens.text.tertiary,
+    marginBottom: Tokens.spacing.xs,
+  },
+
+  // Today's Plan Card
+  todayCard: {
+    marginTop: Tokens.spacing.xl,
+    padding: Tokens.spacing.lg,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(167, 139, 250, 0.4)',
+  },
+  todayEyebrow: {
+    fontSize: 11,
+    fontWeight: Tokens.fontWeight.semibold,
+    color: Tokens.accent.primary,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    marginBottom: Tokens.spacing.sm,
+  },
+  todayTitle: {
+    fontSize: 20,
+    fontWeight: Tokens.fontWeight.semibold,
+    color: Tokens.text.primary,
+    letterSpacing: -0.3,
+    marginBottom: Tokens.spacing.lg,
+  },
+  todayActions: {
+    flexDirection: 'row',
+    gap: Tokens.spacing.md,
+  },
+
+  // Saved Plans Header
+  savedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: Tokens.spacing.xl,
+    marginBottom: Tokens.spacing.lg,
+  },
+  savedHeaderText: {
+    fontSize: Tokens.fontSize.bodySmall,
+    fontWeight: Tokens.fontWeight.medium,
+    color: Tokens.text.secondary,
+    letterSpacing: 0.2,
+    textTransform: 'uppercase',
+  },
+  addPill: {
+    backgroundColor: Tokens.bg.elevated3,
+    borderRadius: Tokens.radius.pill,
+    paddingHorizontal: Tokens.spacing.md,
+    paddingVertical: Tokens.spacing.xs,
+  },
+  addPillText: {
+    fontSize: Tokens.fontSize.bodySmall,
+    fontWeight: Tokens.fontWeight.medium,
+    color: Tokens.accent.primary,
+  },
+
+  // Plan Card
+  planCard: {
+    marginBottom: Tokens.spacing.md,
+  },
+  planEyebrow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Tokens.spacing.xs,
+  },
+  planDay: {
+    fontSize: Tokens.fontSize.bodySmall,
+    fontWeight: Tokens.fontWeight.medium,
+    color: Tokens.accent.primary,
+  },
+  planDot: {
+    fontSize: Tokens.fontSize.bodySmall,
+    color: Tokens.text.tertiary,
+  },
+  planLastDone: {
+    fontSize: Tokens.fontSize.bodySmall,
+    color: Tokens.text.disabled,
+  },
+  planTitle: {
+    fontSize: 17,
+    fontWeight: Tokens.fontWeight.semibold,
+    color: Tokens.text.primary,
+    letterSpacing: -0.3,
+    marginBottom: Tokens.spacing.xs,
+  },
+  planMeta: {
+    fontSize: Tokens.fontSize.caption,
+    color: Tokens.text.tertiary,
+    marginBottom: Tokens.spacing.md,
+  },
+  sectionPills: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Tokens.spacing.sm,
+  },
+});
