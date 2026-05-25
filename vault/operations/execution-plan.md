@@ -2,7 +2,7 @@
 title: Execution Plan
 type: execution-plan
 current-phase: "Phase 1 — Mobile App (Expo/React Native)"
-last-updated: 2026-05-08
+last-updated: 2026-05-25
 pivot-date: 2026-05-08
 pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 ---
@@ -35,11 +35,11 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 
 | ID | Task | Status | Completed | Depends On | Blocks |
 |----|------|--------|-----------|------------|--------|
-| 1A.1 | Initialize Expo project (Expo Router + TypeScript) | not-started | — | — | 1A.2, 1A.3 |
-| 1A.2 | Configure Expo SQLite (local storage) | not-started | — | 1A.1 | 1A.4 |
-| 1A.3 | Port design tokens to React Native StyleSheet | not-started | — | 1A.1 | 1B.* |
+| 1A.1 | Initialize Expo project (Expo Router + TypeScript) | done | 2026-05-25 | — | 1A.2, 1A.3 |
+| 1A.2 | Configure Expo SQLite (local storage) | done | 2026-05-25 | 1A.1 | 1A.4 |
+| 1A.3 | Port design tokens to React Native StyleSheet | done | 2026-05-25 | 1A.1 | 1B.* |
 | 1A.4 | Implement API client + offline sync queue | not-started | — | 1A.2 | 1B.* |
-| 1A.5 | Create shared components (Button, Card, Input) | not-started | — | 1A.3 | 1B.* |
+| 1A.5 | Create shared components (Button, Card, Input) | done | 2026-05-25 | 1A.3 | 1B.* |
 
 ### 1B. Core Screens (MVP Flow)
 
@@ -116,11 +116,10 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 ---
 
 ## Unblocked Now
-- **1A.1**: Expo project initialization (all Phase 0 dependencies met)
+- **1A.4**: API client + offline sync queue (1A.2 SQLite complete)
+- **1B.1-1B.8**: Core screens (1A.5 shared components complete)
 
 ## Blocked
-- **1A.2-1A.5**: Blocked by 1A.1 (Expo setup)
-- **1B.***: Blocked by 1A.5 (shared components)
 - **1C.***: Blocked by 1B.8 (core screens)
 - **1D.***: Blocked by 1B.8 (core screens complete)
 
