@@ -86,7 +86,7 @@ export default function Plans() {
   if (loading) {
     return (
       <main className="flex-1 overflow-auto">
-        <div className="px-4 py-8 md:px-6 md:py-12">
+        <div className="px-4" style={{ paddingTop: "60px", paddingBottom: "32px" }}>
           <h1 className="mb-4">Workout Plans</h1>
           <div
             className="rounded-lg p-8 text-center"
@@ -104,7 +104,7 @@ export default function Plans() {
 
   return (
     <main className="flex-1 overflow-auto">
-      <div className="px-4 py-8 md:px-6 md:py-12">
+      <div className="px-4" style={{ paddingTop: "60px", paddingBottom: "32px" }}>
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <div>

@@ -49,7 +49,9 @@ export default function RootLayout({
         />
       </head>
       <body className="h-full overflow-x-hidden">
-        <div className="flex flex-col h-full pb-16">{children}</div>
+        <div className="flex flex-col h-full pb-16 mx-auto w-full max-w-[428px] min-h-screen border-x border-[var(--separator)]">
+          {children}
+        </div>
         <BottomNav />
         <SyncIndicator />
       </body>

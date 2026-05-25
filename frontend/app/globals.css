@@ -121,10 +121,12 @@
 }
 
 /* Global Styles */
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 html {
@@ -142,12 +144,12 @@ body {
   overflow-x: hidden;
 }
 
-/* Typography Scale (Mobile-First) */
+/* Typography Scale (Mobile-First - Fixed Size) */
 h1 {
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.6px;
   color: var(--text-primary);
 }
 
@@ -164,21 +166,6 @@ h3 {
   font-weight: 600;
   line-height: 1.3;
   color: var(--text-primary);
-}
-
-/* Desktop Typography Scale */
-@media (min-width: 768px) {
-  h1 {
-    font-size: 48px;
-  }
-
-  h2 {
-    font-size: 32px;
-  }
-
-  h3 {
-    font-size: 24px;
-  }
 }
 
 /* Focus Styles (Accessibility) */

@@ -53,7 +53,7 @@ export default function History() {
   if (loading) {
     return (
       <main className="flex-1 overflow-auto">
-        <div className="px-4 py-8 md:px-6 md:py-12">
+        <div className="px-4" style={{ paddingTop: "60px", paddingBottom: "32px" }}>
           <h1 className="mb-4">Workout History</h1>
           <div
             className="rounded-lg p-8 text-center"
@@ -71,7 +71,7 @@ export default function History() {
 
   return (
     <main className="flex-1 overflow-auto">
-      <div className="px-4 py-8 md:px-6 md:py-12">
+      <div className="px-4" style={{ paddingTop: "60px", paddingBottom: "32px" }}>
         {/* Header with View Toggle */}
         <div className="flex items-center justify-between mb-4">
           <div>

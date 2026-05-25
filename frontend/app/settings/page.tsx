@@ -1,7 +1,7 @@
 export default function Settings() {
   return (
     <main className="flex-1 overflow-auto">
-      <div className="px-4 py-8 md:px-6 md:py-12">
+      <div className="px-4" style={{ paddingTop: "60px", paddingBottom: "32px" }}>
         <h1 className="mb-4">Settings</h1>
         <p style={{ color: "var(--text-secondary)" }} className="mb-8">
           Configure your preferences and account

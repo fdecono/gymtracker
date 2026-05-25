@@ -3,19 +3,22 @@ title: Product Overview
 type: index
 category: product
 last-updated: 2026-05-08
+pivot-date: 2026-05-08
 ---
 
 # Product Overview
 
+**MAJOR PIVOT (2026-05-08)**: Switched from Next.js PWA to **Expo (React Native)** for native mobile experience.
+
 ## Vision
-GymTracker is a mobile-first workout tracking app built for solo gymrats who follow coach-provided workout plans. Our mission is to eliminate the friction between receiving plans via WhatsApp/messaging apps and logging workouts, making plan digitization effortless and compliance tracking transparent.
+GymTracker is a **native mobile app** (iOS first) built for solo gymrats who follow coach-provided workout plans. Our mission is to eliminate the friction between receiving plans via WhatsApp/messaging apps and logging workouts, making plan digitization effortless and compliance tracking transparent.
 
 ## Current Phase
-**Phase 1 — Design System Implementation**: High-fidelity UI with section-based workouts
+**Phase 1 — Mobile App (Expo/React Native)**: Native iOS app with high-fidelity UI
 
-**Goal**: Implement full design handoff from Claude Design, including message parser and 8 screens
+**Goal**: Build native mobile app with Expo, implementing 8 screens from design handoff
 
-**Previous Phase**: Phase 0 — MVP (completed 2026-05-08)
+**Previous Phase**: Phase 0 — Backend foundation (completed 2026-05-08)
 
 **Success Metrics**:
 - 40%+ retention at 30 days (beat 27.2% industry average)
