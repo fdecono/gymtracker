@@ -65,6 +65,21 @@ export default function TabLayout() {
         }}
       />
 
+      {/* Exercises Tab */}
+      <Tabs.Screen
+        name="exercises"
+        options={{
+          title: 'Exercises',
+          tabBarIcon: ({ color }) => (
+            <SymbolView
+              name={{ ios: 'list.bullet', android: 'list', web: 'list' }}
+              tintColor={color}
+              size={24}
+            />
+          ),
+        }}
+      />
+
       {/* Parser Test Tab (temporary) */}
       <Tabs.Screen
         name="parser-test"

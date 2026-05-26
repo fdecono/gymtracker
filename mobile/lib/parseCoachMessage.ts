@@ -161,6 +161,8 @@ function determineSectionKind(name: string): SectionKind {
  * - "4×8-10" → { sets: 4, reps: "8-10", weight: null }
  * - "3×15 @ 8kg" → { sets: 3, reps: "15", weight: 8 }
  * - "10 reps" → { sets: 1, reps: "10", weight: null }
+ * - "10D3" → { sets: 1, reps: "3 reps/min × 10min", weight: null }
+ * - "EMOM 10min: 5" → { sets: 10, reps: "5", weight: null }
  */
 export interface ParsedTarget {
   sets: number;
@@ -169,6 +171,40 @@ export interface ParsedTarget {
 }
 
 export function parseTarget(target: string): ParsedTarget {
+  // Match time-based format "10D3" (10 minutes, 3 reps per minute)
+  const timeDensityMatch = target.match(/(\d+)D(\d+)/i);
+  if (timeDensityMatch) {
+    const minutes = parseInt(timeDensityMatch[1], 10);
+    const repsPerMin = parseInt(timeDensityMatch[2], 10);
+    return {
+      sets: 1, // Treat as one continuous set
+      reps: `${repsPerMin} reps/min × ${minutes}min`,
+      weight: null,
+    };
+  }
+
+  // Match EMOM format "EMOM 10min: 5 reps"
+  const emomMatch = target.match(/EMOM\s+(\d+)\s*min\s*:?\s*([\d\-]+)/i);
+  if (emomMatch) {
+    const minutes = parseInt(emomMatch[1], 10);
+    const reps = emomMatch[2];
+    return {
+      sets: minutes, // Each minute is a "set"
+      reps,
+      weight: null,
+    };
+  }
+
+  // Match AMRAP format "AMRAP 15min"
+  const amrapMatch = target.match(/AMRAP\s+(\d+)\s*min/i);
+  if (amrapMatch) {
+    return {
+      sets: 1,
+      reps: `AMRAP ${amrapMatch[1]}min`,
+      weight: null,
+    };
+  }
+
   // Match patterns like "5×3 @ 50kg" or "4x8-10"
   const setsRepsWeightMatch = target.match(/(\d+)\s*[×x]\s*([\d\-]+)(?:\s*@\s*(\d+(?:\.\d+)?)\s*kg)?/i);
   if (setsRepsWeightMatch) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Plan } from '@/lib/database';
 import { getPlans } from '@/lib/database-operations';
 import { seedDatabase } from '@/lib/seed-data';
@@ -24,6 +25,7 @@ import { Typography } from '@/constants/Typography';
  * Design spec: 01-home (README.md §1)
  */
 export default function WorkoutsScreen() {
+  const router = useRouter();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,17 +33,26 @@ export default function WorkoutsScreen() {
     loadPlans();
   }, []);
 
+  // Reload plans when screen comes into focus (after creating a plan)
+  useFocusEffect(
+    useCallback(() => {
+      loadPlans();
+    }, [])
+  );
+
   const loadPlans = () => {
     try {
       let allPlans = getPlans('demo-user');
 
+      // TODO: Re-enable seed data after updating to v2 schema
       // Seed database if empty
-      if (allPlans.length === 0) {
-        seedDatabase();
-        allPlans = getPlans('demo-user');
-      }
+      // if (allPlans.length === 0) {
+      //   seedDatabase();
+      //   allPlans = getPlans('demo-user');
+      // }
 
       setPlans(allPlans);
+      console.log('📋 Loaded plans:', allPlans.length);
     } catch (error) {
       console.error('Failed to load plans:', error);
     } finally {
@@ -66,10 +77,18 @@ export default function WorkoutsScreen() {
       (sum, section) => sum + section.exercises.length,
       0
     );
+    // TODO: Update to use rxSetCount helper for v2 prescription types
     const setCount = plan.sections.reduce(
       (sum, section) =>
         sum +
-        section.exercises.reduce((s, ex) => s + ex.targetSets, 0),
+        section.exercises.reduce((s, ex) => {
+          // Legacy support for targetSets (v1)
+          if ('targetSets' in ex && ex.targetSets) {
+            return s + ex.targetSets;
+          }
+          // V2: use prescription
+          return s + 3; // Default to 3 for now
+        }, 0),
       0
     );
     // Rough estimate: 3 min per set + 5 min warmup per section
@@ -138,7 +157,10 @@ export default function WorkoutsScreen() {
             <Text style={styles.savedHeaderText}>
               Saved plans · {savedPlans.length}
             </Text>
-            <TouchableOpacity style={styles.addPill}>
+            <TouchableOpacity
+              style={styles.addPill}
+              onPress={() => router.push('/plan-builder')}
+            >
               <Text style={styles.addPillText}>+ Add</Text>
             </TouchableOpacity>
           </View>

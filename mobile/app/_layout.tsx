@@ -58,6 +58,18 @@ function RootLayoutNav() {
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+        <Stack.Screen
+          name="exercise-form"
+          options={{ presentation: 'modal', title: 'Exercise' }}
+        />
+        <Stack.Screen
+          name="exercise-picker"
+          options={{ presentation: 'modal', title: 'Select Exercise' }}
+        />
+        <Stack.Screen
+          name="plan-builder"
+          options={{ presentation: 'modal', title: 'New Plan' }}
+        />
       </Stack>
     </ThemeProvider>
   );

@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GymTracker — Design v2 (Library + Builder)</title>
+  <style>
+    html, body { margin: 0; padding: 0; min-height: 100%; background: #2a2a2a; }
+    * { box-sizing: border-box; }
+    ::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  </style>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-presets="react">
+const { useState, useMemo, useEffect, useRef } = React;
+
+/* ===================================================================
+   TOKENS  —  dark mode only, Apple-like type, color elevation
+=================================================================== */
+const T = {
+  bg0:'#121212', bg1:'#1E1E1E', bg2:'#232323', bg3:'#2C2C2E',
+  text:'#FFFFFF', text2:'#E0E0E0', text3:'#A1A1A6', text4:'#6C6C70',
+  sep:'#38383A', bord:'#3D3D3F', bordHov:'#48484A',
+  success:'#30D158', warning:'#FF9F0A', error:'#FF453A', info:'#0A84FF',
+  font:'-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif',
+  mono:'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+};
+const ACCENTS = {
+  purple:{ primary:'#A78BFA', hover:'#B99DFB', pressed:'#9570F9', soft:'rgba(167,139,250,0.18)' },
+  green: { primary:'#30D158', hover:'#4BDB73', pressed:'#26B048', soft:'rgba(48,209,88,0.18)' },
+  orange:{ primary:'#FF9F0A', hover:'#FFB23A', pressed:'#E68C00', soft:'rgba(255,159,10,0.18)' },
+  blue:  { primary:'#0A84FF', hover:'#3A9BFF', pressed:'#0066CC', soft:'rgba(10,132,255,0.18)' },
+};
+const GREEN_SOFT = 'rgba(48,209,88,0.16)';
+
+/* ===================================================================
+   ICONS  —  24px outline, 2px stroke (Lucide-equivalent)
+=================================================================== */
+const I = {
+  plus:(p={})=><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" {...p}><path d="M12 5v14M5 12h14"/></svg>,
+  check:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" {...p}><polyline points="20 6 9 17 4 12"/></svg>,
+  chev:(p={})=><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...p}><polyline points="9 18 15 12 9 6"/></svg>,
+  chevL:(p={})=><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...p}><polyline points="15 18 9 12 15 6"/></svg>,
+  close:(p={})=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" {...p}><path d="M6 6l12 12M6 18L18 6"/></svg>,
+  search:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>,
+  flame:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" {...p}><path d="M12 22a7 7 0 0 0 7-7c0-3-2-5-3.5-7-1-1.3-1.5-2.8-1.5-5 0 0-4 2-4 7 0 0-2-1-3-3-2 3-2 5-2 8a7 7 0 0 0 7 7z"/></svg>,
+  bolt:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" {...p}><polygon points="13 2 4 14 12 14 11 22 20 10 12 10 13 2"/></svg>,
+  dumb:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12"/></svg>,
+  plusFill:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" {...p}><circle cx="12" cy="12" r="10" opacity="0.18"/><path d="M12 7v10M7 12h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none"/></svg>,
+  home:(p={})=><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg>,
+  list:(p={})=><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>,
+  history:(p={})=><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 10 9 10"/><polyline points="12 7 12 12 15 14"/></svg>,
+  spark:(p={})=><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 17l6-6 4 4 8-8"/><polyline points="14 7 21 7 21 14"/></svg>,
+  pencil:(p={})=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>,
+  trash:(p={})=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>,
+  grip:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" {...p}><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>,
+  clock:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>,
+  timer:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"/></svg>,
+  infinity:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M18.18 8c-2.3 0-3.6 1.9-4.18 3.2C13.42 9.9 12.12 8 9.82 8a4 4 0 0 0 0 8c2.3 0 3.6-1.9 4.18-3.2.58 1.3 1.88 3.2 4.18 3.2a4 4 0 0 0 0-8z"/></svg>,
+  target:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...p}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>,
+  trophy:(p={})=><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 1 1-10 0V4z"/><path d="M17 4h3v3a3 3 0 0 1-3 3M7 4H4v3a3 3 0 0 0 3 3"/></svg>,
+  repeat:(p={})=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>,
+  layers:(p={})=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>,
+  cal:(p={})=><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>,
+};
+
+/* ===================================================================
+   PRESCRIPTION MODEL  —  the four target types a workout can hold
+   type: 'sets' | 'emom' | 'duration' | 'amrap'
+=================================================================== */
+const RX_TYPES = [
+  { id:'sets',     label:'Sets × reps', short:'Sets × reps × weight', icon:I.dumb },
+  { id:'emom',     label:'Interval',    short:'Interval / EMOM',      icon:I.timer },
+  { id:'duration', label:'Duration',    short:'Duration / hold',      icon:I.clock },
+  { id:'amrap',    label:'AMRAP',       short:'AMRAP / to failure',   icon:I.infinity },
+];
+// Human-readable one-line summary of any prescription
+function rxSummary(rx){
+  if(!rx) return '';
+  if(rx.type==='sets'){
+    const w = rx.weight ? ` @ ${rx.weight}kg` : (rx.bw ? ' · BW' : '');
+    return `${rx.sets} × ${rx.reps}${w}`;
+  }
+  if(rx.type==='emom') return `${rx.minutes} min · ${rx.repsPerMin} reps/min`;
+  if(rx.type==='duration'){
+    const w = rx.weight ? ` @ ${rx.weight}kg` : '';
+    return `${rx.sets} × ${rx.holdSec}s hold${w}`;
+  }
+  if(rx.type==='amrap') return `AMRAP ${rx.capMin} min${rx.target?` · target ${rx.target}`:''}`;
+  return '';
+}
+// How many loggable "sets" a prescription produces in a live session
+function rxSetCount(rx){
+  if(!rx) return 1;
+  if(rx.type==='sets')     return rx.sets || 1;
+  if(rx.type==='emom')     return rx.minutes || 1;     // one row per minute
+  if(rx.type==='duration') return rx.sets || 1;
+  if(rx.type==='amrap')    return 1;
+  return 1;
+}
+
+/* ===================================================================
+   SAMPLE DATA
+=================================================================== */
+// — Exercise library —
+const MUSCLES = ['Shoulders','Chest','Back','Legs','Core','Arms','Full body'];
+const GT_EXERCISES = [
+  { id:'ex-press-mil', name:'Press Militar',        muscle:'Shoulders', equip:'Barbell',   bw:false, defaultRx:'sets', note:'Strict overhead press. Brace core, no leg drive.', usedIn:3 },
+  { id:'ex-bench',     name:'Press Banca',          muscle:'Chest',     equip:'Barbell',   bw:false, defaultRx:'sets', note:'Retract scapula, controlled eccentric.', usedIn:2 },
+  { id:'ex-squat',     name:'Back Squat',           muscle:'Legs',      equip:'Barbell',   bw:false, defaultRx:'sets', note:'Depth below parallel, neutral spine.', usedIn:1 },
+  { id:'ex-row',       name:'Remo con barra',       muscle:'Back',      equip:'Barbell',   bw:false, defaultRx:'sets', note:'', usedIn:1 },
+  { id:'ex-pendlay',   name:'Remo Pendlay',         muscle:'Back',      equip:'Barbell',   bw:false, defaultRx:'sets', note:'Reset bar on floor each rep.', usedIn:1 },
+  { id:'ex-rings',     name:'Dominadas en anillas', muscle:'Back',      equip:'Rings',     bw:true,  defaultRx:'sets', note:'Full hang to chin over rings.', usedIn:1 },
+  { id:'ex-dips',      name:'Fondos con peso',      muscle:'Chest',     equip:'Dip bar',   bw:false, defaultRx:'sets', note:'Add load via belt.', usedIn:1 },
+  { id:'ex-handstand', name:'Handstands',           muscle:'Shoulders', equip:'Bodyweight',bw:true,  defaultRx:'duration', note:'Wall-assisted holds.', usedIn:1 },
+  { id:'ex-abs-ball',  name:'Abs con pelota',       muscle:'Core',      equip:'Med ball',  bw:false, defaultRx:'sets', note:'', usedIn:1 },
+  { id:'ex-landmine',  name:'Landmine Core',        muscle:'Core',      equip:'Landmine',  bw:false, defaultRx:'sets', note:'', usedIn:1 },
+  { id:'ex-smash',     name:'Smash pelota',         muscle:'Full body', equip:'Med ball',  bw:false, defaultRx:'emom', note:'Explosive slam, reset fast.', usedIn:1 },
+  { id:'ex-jumps',     name:'Kneeling Jumps',       muscle:'Legs',      equip:'Bodyweight',bw:true,  defaultRx:'emom', note:'', usedIn:1 },
+  { id:'ex-curl',      name:'Curl martillo',        muscle:'Arms',      equip:'Dumbbell',  bw:false, defaultRx:'sets', note:'', usedIn:1 },
+  { id:'ex-goblet',    name:'Goblet squat',         muscle:'Legs',      equip:'Kettlebell',bw:false, defaultRx:'sets', note:'Warm-up movement.', usedIn:1 },
+  { id:'ex-carry',     name:'Farmer carry',         muscle:'Full body', equip:'Dumbbell',  bw:false, defaultRx:'duration', note:'Tall posture, brace.', usedIn:1 },
+  { id:'ex-plank',     name:'Plancha',              muscle:'Core',      equip:'Bodyweight',bw:true,  defaultRx:'duration', note:'', usedIn:0 },
+];
+const exById = id => GT_EXERCISES.find(e=>e.id===id);
+
+// — Workout templates — (sections → exercises with a prescription)
+const GT_WORKOUTS = [
+  { id:'w-d22', day:22, title:'Press Militar Max + Rings + Dips', estMin:75, lastDone:'2026-05-22', timesDone:3,
+    sections:[
+      { id:'s1', name:'Entrada', kind:'warmup', rounds:3, time:10, items:[
+        { id:'i1', exId:'ex-abs-ball',  rx:{type:'sets', sets:3, reps:8,  weight:0} },
+        { id:'i2', exId:'ex-landmine',  rx:{type:'sets', sets:3, reps:12, weight:10} },
+        { id:'i3', exId:'ex-handstand', rx:{type:'duration', sets:3, holdSec:20, weight:0, bw:true} },
+      ]},
+      { id:'s2', name:'Potencia', kind:'power', items:[
+        { id:'i4', exId:'ex-smash',  rx:{type:'emom', minutes:10, repsPerMin:6, weight:9} },
+        { id:'i5', exId:'ex-jumps',  rx:{type:'emom', minutes:8,  repsPerMin:4, weight:0, bw:true} },
+      ]},
+      { id:'s3', name:'Principal', kind:'main', note:'Buscar máximo · subir gradual', items:[
+        { id:'i6', exId:'ex-press-mil', rx:{type:'sets', sets:10, reps:1, weight:30, ramping:true} },
+      ]},
+      { id:'s4', name:'Complementarios', kind:'aux', items:[
+        { id:'i7', exId:'ex-rings', rx:{type:'amrap', capMin:8, target:'3×12'} },
+        { id:'i8', exId:'ex-dips',  rx:{type:'sets', sets:10, reps:4, weight:22.5} },
+      ]},
+    ]},
+  { id:'w-d19', day:19, title:'Sentadilla Heavy + Pull', estMin:60, lastDone:'2026-05-18', timesDone:5,
+    sections:[
+      { id:'s1', name:'Entrada', kind:'warmup', rounds:2, time:8, items:[
+        { id:'i1', exId:'ex-goblet', rx:{type:'sets', sets:2, reps:8, weight:12} },
+      ]},
+      { id:'s2', name:'Principal', kind:'main', items:[
+        { id:'i2', exId:'ex-squat', rx:{type:'sets', sets:5, reps:5, weight:82.5} },
+      ]},
+      { id:'s3', name:'Complementarios', kind:'aux', items:[
+        { id:'i3', exId:'ex-row',  rx:{type:'sets', sets:4, reps:8, weight:50} },
+        { id:'i4', exId:'ex-curl', rx:{type:'sets', sets:3, reps:12, weight:14} },
+      ]},
+    ]},
+  { id:'w-d16', day:16, title:'Bench + Row + Carry', estMin:50, lastDone:'2026-05-12', timesDone:3,
+    sections:[
+      { id:'s1', name:'Principal', kind:'main', items:[
+        { id:'i1', exId:'ex-bench',   rx:{type:'sets', sets:5, reps:5, weight:72.5} },
+        { id:'i2', exId:'ex-pendlay', rx:{type:'sets', sets:4, reps:6, weight:55} },
+      ]},
+      { id:'s2', name:'Complementarios', kind:'aux', items:[
+        { id:'i3', exId:'ex-carry', rx:{type:'duration', sets:4, holdSec:40, weight:24} },
+        { id:'i4', exId:'ex-plank', rx:{type:'duration', sets:3, holdSec:60, weight:0, bw:true} },
+      ]},
+    ]},
+];
+const woById = id => GT_WORKOUTS.find(w=>w.id===id);
+
+// — Completed sessions (history) —
+const GT_SESSIONS = [
+  { id:'ses-1', workoutId:'w-d22', date:'2026-05-22', durationMin:78, volume:4250, prExIds:['ex-press-mil'] },
+  { id:'ses-2', workoutId:'w-d19', date:'2026-05-18', durationMin:62, volume:6900, prExIds:[] },
+  { id:'ses-3', workoutId:'w-d16', date:'2026-05-12', durationMin:48, volume:5100, prExIds:['ex-bench'] },
+  { id:'ses-4', workoutId:'w-d19', date:'2026-05-08', durationMin:58, volume:6500, prExIds:['ex-squat'] },
+  { id:'ses-5', workoutId:'w-d16', date:'2026-05-04', durationMin:50, volume:4900, prExIds:[] },
+  { id:'ses-6', workoutId:'w-d19', date:'2026-04-29', durationMin:55, volume:6200, prExIds:[] },
+];
+const sesById = id => GT_SESSIONS.find(s=>s.id===id);
+
+// — Personal records (one per exercise here; links back to the session) —
+const GT_PRS = [
+  { id:'pr-1', exId:'ex-press-mil', type:'1RM',    value:52, reps:1, weight:52, e1rm:52, date:'2026-05-22', sessionId:'ses-1', delta:'+2 kg' },
+  { id:'pr-2', exId:'ex-squat',     type:'5RM',    value:82.5, reps:5, weight:82.5, e1rm:93, date:'2026-05-08', sessionId:'ses-4', delta:'+2.5 kg' },
+  { id:'pr-3', exId:'ex-bench',     type:'5RM',    value:72.5, reps:5, weight:72.5, e1rm:82, date:'2026-05-12', sessionId:'ses-3', delta:'+2.5 kg' },
+  { id:'pr-4', exId:'ex-dips',      type:'Volume', value:225, reps:4, weight:22.5, e1rm:25, date:'2026-05-22', sessionId:'ses-1', delta:'+10 kg' },
+  { id:'pr-5', exId:'ex-rings',     type:'Reps',   value:13, reps:13, weight:0, e1rm:0, date:'2026-05-22', sessionId:'ses-1', delta:'+1 rep' },
+];
+const prByExId = id => GT_PRS.find(p=>p.exId===id);
+
+const GT_PR_TREND = [ // est-1RM history for Press Militar
+  {date:'02-04',v:38},{date:'02-18',v:41},{date:'03-04',v:42},{date:'03-18',v:45},
+  {date:'04-01',v:47},{date:'04-15',v:49},{date:'04-29',v:50},{date:'05-22',v:52},
+];
+const GT_WEEKLY_VOL = [
+  {w:'W1',v:12400},{w:'W2',v:14100},{w:'W3',v:13200},{w:'W4',v:15800},
+  {w:'W5',v:14600},{w:'W6',v:16200},{w:'W7',v:17100},{w:'W8',v:18450},
+];
+
+/* ===================================================================
+   HELPERS
+=================================================================== */
+function sectionEmoji(kind){ return kind==='warmup'?'🔥':kind==='power'?'⚡':kind==='main'?'🏋️':'➕'; }
+function flatItems(w){ return w.sections.flatMap(s=>s.items.map(it=>({...it, sectionName:s.name, sectionKind:s.kind}))); }
+function totalExercises(w){ return flatItems(w).length; }
+function totalSets(w){ return flatItems(w).reduce((a,it)=>a+rxSetCount(it.rx),0); }
+function fmtAgo(iso){
+  const d=new Date(iso), today=new Date('2026-05-25');
+  const days=Math.round((today-d)/86400000);
+  if(days<=0) return 'Today'; if(days===1) return 'Yesterday';
+  if(days<7) return `${days}d ago`; if(days<14) return '1w ago';
+  return `${Math.floor(days/7)}w ago`;
+}
+function fmtDate(iso){ return new Date(iso).toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'}); }
+
+/* ===================================================================
+   CANVAS + DEVICE SCAFFOLDING  (presentation only — do NOT port)
+=================================================================== */
+function Canvas({ children }){
+  return (
+    <div style={{ minHeight:'100vh', background:'#2a2a2a', padding:'56px 40px 120px', fontFamily:T.font }}>
+      <div style={{ maxWidth:1320, margin:'0 auto' }}>
+        <div style={{ marginBottom:40 }}>
+          <div style={{ fontSize:13, fontWeight:600, letterSpacing:2, textTransform:'uppercase', color:ACCENTS.purple.primary }}>GymTracker · Design v2</div>
+          <div style={{ fontSize:38, fontWeight:700, letterSpacing:-1, color:'#fff', marginTop:6 }}>Exercise library · Workout builder · Sessions · PRs</div>
+          <div style={{ fontSize:15, color:'#9a9a9e', marginTop:8, maxWidth:760, lineHeight:1.5 }}>
+            Self-authored model — build workouts from your own exercise library, prescribe sets/intervals/holds/AMRAP, train against the template, save every session, and track records back to the day you set them. The first phone is fully interactive.
+          </div>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+function Section({ title, subtitle, children }){
+  return (
+    <div style={{ marginBottom:64 }}>
+      <div style={{ marginBottom:20 }}>
+        <div style={{ fontSize:20, fontWeight:700, color:'#fff', letterSpacing:-0.3 }}>{title}</div>
+        {subtitle && <div style={{ fontSize:14, color:'#8e8e93', marginTop:4, maxWidth:760, lineHeight:1.45 }}>{subtitle}</div>}
+      </div>
+      <div style={{ display:'flex', gap:36, flexWrap:'wrap', alignItems:'flex-start' }}>{children}</div>
+    </div>
+  );
+}
+function Artboard({ label, children }){
+  return (
+    <div>
+      <div style={{ fontSize:12, fontWeight:600, color:'#b9b9bd', marginBottom:12, letterSpacing:0.2 }}>{label}</div>
+      {children}
+    </div>
+  );
+}
+// iOS device frame — 402×874, r48, dynamic island, status bar, home indicator
+function Phone({ children, scale=0.74 }){
+  const W=402, H=874;
+  return (
+    <div style={{ width:W*scale, height:H*scale }}>
+    <div style={{ width:W, height:H, transform:`scale(${scale})`, transformOrigin:'top left',
+      borderRadius:48, position:'relative', background:'#000',
+      boxShadow:'0 40px 80px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06)' }}>
+      <div style={{ position:'absolute', top:11, left:'50%', transform:'translateX(-50%)', width:126, height:35, borderRadius:24, background:'#000', zIndex:60 }} />
+      <div style={{ position:'absolute', top:0, left:0, right:0, zIndex:40, display:'flex', justifyContent:'space-between', padding:'19px 30px 0', pointerEvents:'none' }}>
+        <span style={{ fontSize:16, fontWeight:600, color:'#fff' }}>9:41</span>
+        <span style={{ fontSize:13, color:'#fff', letterSpacing:1 }}>● ● ●</span>
+      </div>
+      <div style={{ position:'absolute', inset:0, borderRadius:48, overflow:'hidden', background:T.bg0 }}>
+        {children}
+      </div>
+      <div style={{ position:'absolute', bottom:8, left:0, right:0, zIndex:70, display:'flex', justifyContent:'center', pointerEvents:'none' }}>
+        <div style={{ width:139, height:5, borderRadius:100, background:'rgba(255,255,255,0.7)' }} />
+      </div>
+    </div>
+    </div>
+  );
+}
+// Scroll viewport inside the phone
+function Screen({ children, pad=true }){
+  return <div className="gt-fade" style={{ height:'100%', overflowY:'auto', overflowX:'hidden', background:T.bg0 }}>{children}</div>;
+}
+
+/* ===================================================================
+   SHARED PRIMITIVES
+=================================================================== */
+function Btn({ children, onClick, kind='primary', accent, full, style={}, size='md' }){
+  const base={ fontFamily:T.font, fontWeight:600, cursor:'pointer', border:'none',
+    borderRadius:14, display:'flex', alignItems:'center', justifyContent:'center', gap:6,
+    width:full?'100%':undefined, padding:size==='lg'?'15px 18px':'11px 16px',
+    fontSize:size==='lg'?16:14, letterSpacing:0.1 };
+  const styles={
+    primary:{ background:accent.primary, color:'#fff' },
+    soft:{ background:accent.soft, color:accent.primary },
+    outline:{ background:'transparent', color:T.text2, border:`1px solid ${T.bord}` },
+    ghost:{ background:'transparent', color:accent.primary },
+    dark:{ background:T.bg2, color:T.text, border:`1px solid ${T.bord}` },
+  };
+  return <button onClick={onClick} style={{ ...base, ...styles[kind], ...style }}>{children}</button>;
+}
+function BackPill({ label, onClick, accent }){
+  return <button onClick={onClick} style={{ background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:999,
+    padding:'8px 14px 8px 10px', display:'flex', alignItems:'center', gap:4, color:accent.primary,
+    fontSize:14, fontWeight:500, cursor:'pointer', fontFamily:T.font }}><I.chevL/> {label}</button>;
+}
+function Chip({ children, tone='neutral', accent }){
+  const map={
+    neutral:{ bg:T.bg3, fg:T.text2, bd:'transparent' },
+    accent:{ bg:accent.soft, fg:accent.primary, bd:accent.primary+'66' },
+    green:{ bg:GREEN_SOFT, fg:T.success, bd:'transparent' },
+  };
+  const c=map[tone];
+  return <span style={{ fontSize:11, padding:'3px 9px', borderRadius:999, background:c.bg, color:c.fg,
+    border:`1px solid ${c.bd}`, letterSpacing:0.1, whiteSpace:'nowrap' }}>{children}</span>;
+}
+function TitleBlock({ eyebrow, title }){
+  return (
+    <div style={{ padding:'58px 20px 8px' }}>
+      {eyebrow && <div style={{ fontSize:13, color:T.text3, marginBottom:4, letterSpacing:0.2 }}>{eyebrow}</div>}
+      <div style={{ fontSize:34, fontWeight:700, color:T.text, lineHeight:1.05, letterSpacing:-0.6 }}>{title}</div>
+    </div>
+  );
+}
+function SegMode({ value, set, options, accent }){
+  return (
+    <div style={{ display:'flex', background:T.bg2, borderRadius:9, padding:2, border:`1px solid ${T.bord}` }}>
+      {options.map(([k,l])=>(
+        <button key={k} onClick={()=>set(k)} style={{ flex:1, padding:'8px 0', border:'none', borderRadius:7,
+          fontSize:12.5, fontWeight:600, background:value===k?T.bg3:'transparent', color:value===k?T.text:T.text3,
+          cursor:'pointer', fontFamily:T.font, display:'flex', alignItems:'center', justifyContent:'center', gap:5 }}>{l}</button>
+      ))}
+    </div>
+  );
+}
+
+/* ===================================================================
+   BOTTOM TAB BAR — Workouts · Exercises · History · Progress
+=================================================================== */
+function TabBar({ tab, onTab, accent }){
+  const tabs=[
+    { id:'workouts', label:'Workouts',  icon:I.home },
+    { id:'exercises',label:'Exercises', icon:I.dumb },
+    { id:'history',  label:'History',   icon:I.history },
+    { id:'progress', label:'Progress',  icon:I.spark },
+  ];
+  return (
+    <div style={{ position:'absolute', left:0, right:0, bottom:0, zIndex:30,
+      background:'rgba(28,28,30,0.8)', backdropFilter:'blur(24px) saturate(180%)', WebkitBackdropFilter:'blur(24px) saturate(180%)',
+      borderTop:`0.5px solid ${T.sep}`, paddingBottom:22 }}>
+      <div style={{ display:'flex', padding:'8px 0 0' }}>
+        {tabs.map(t=>{
+          const active=t.id===tab;
+          return (
+            <button key={t.id} onClick={()=>onTab(t.id)} style={{ flex:1, background:'transparent', border:'none',
+              padding:'4px 0', display:'flex', flexDirection:'column', alignItems:'center', gap:3,
+              color:active?accent.primary:T.text3, cursor:'pointer' }}>
+              <t.icon/>
+              <span style={{ fontSize:10, fontWeight:500, letterSpacing:0.1, fontFamily:T.font }}>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+/* ===================================================================
+   WORKOUTS  —  index of templates + detail/preview
+=================================================================== */
+function WorkoutCard({ w, onTap, accent }){
+  return (
+    <button onClick={onTap} style={{ display:'block', width:'100%', textAlign:'left',
+      background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:16, padding:'14px 16px',
+      color:'inherit', cursor:'pointer', fontFamily:T.font }}>
+      <div style={{ display:'flex', alignItems:'baseline', gap:8, marginBottom:4 }}>
+        <span style={{ fontSize:11, fontWeight:600, color:accent.primary, letterSpacing:0.5, textTransform:'uppercase' }}>Día {w.day}</span>
+        <span style={{ fontSize:11, color:T.text4 }}>· Last {fmtAgo(w.lastDone)} · {w.timesDone}× done</span>
+      </div>
+      <div style={{ fontSize:17, fontWeight:600, color:T.text, lineHeight:1.25, letterSpacing:-0.3, marginBottom:10 }}>{w.title}</div>
+      <div style={{ display:'flex', gap:14, fontSize:12, color:T.text3 }}>
+        <span>{totalExercises(w)} exercises</span><span>·</span><span>{totalSets(w)} sets</span><span>·</span><span>~{w.estMin} min</span>
+      </div>
+      <div style={{ marginTop:12, display:'flex', gap:6, flexWrap:'wrap' }}>
+        {w.sections.map(s=> <Chip key={s.id} accent={accent}>{sectionEmoji(s.kind)} {s.name}</Chip>)}
+      </div>
+    </button>
+  );
+}
+function WorkoutsScreen({ workouts, accent, onSelect, onNew }){
+  const next=workouts[0];
+  return (
+    <Screen>
+      <div style={{ paddingBottom:110 }}>
+        <TitleBlock eyebrow="Monday, May 25" title="Workouts"/>
+        {/* Up next */}
+        <div style={{ padding:'14px 20px 8px' }}>
+          <div style={{ background:`linear-gradient(135deg, ${accent.soft}, ${T.bg1})`, border:`1px solid ${accent.primary}66`, borderRadius:18, padding:16 }}>
+            <div style={{ fontSize:11, fontWeight:600, color:accent.primary, letterSpacing:0.6, textTransform:'uppercase', marginBottom:4 }}>Up next</div>
+            <div style={{ fontSize:20, fontWeight:600, color:T.text, letterSpacing:-0.3, marginBottom:4 }}>{next.title}</div>
+            <div style={{ fontSize:12, color:T.text3, marginBottom:12 }}>{totalExercises(next)} exercises · {totalSets(next)} sets · ~{next.estMin} min</div>
+            <div style={{ display:'flex', gap:10 }}>
+              <Btn accent={accent} full onClick={()=>onSelect(next)} style={{ flex:1 }}>Start workout</Btn>
+              <Btn accent={accent} kind="outline" onClick={()=>onSelect(next,true)}>Preview</Btn>
+            </div>
+          </div>
+        </div>
+        {/* Saved */}
+        <div style={{ padding:'20px 20px 8px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <div style={{ fontSize:13, fontWeight:600, color:T.text3, letterSpacing:0.5, textTransform:'uppercase' }}>My workouts · {workouts.length}</div>
+          <button onClick={onNew} style={{ background:T.bg2, border:`1px solid ${T.bord}`, color:accent.primary, borderRadius:999,
+            padding:'6px 12px', fontSize:12, fontWeight:600, cursor:'pointer', display:'flex', alignItems:'center', gap:4, fontFamily:T.font }}><I.plus/> New</button>
+        </div>
+        <div style={{ padding:'0 20px', display:'flex', flexDirection:'column', gap:12 }}>
+          {workouts.map(w=> <WorkoutCard key={w.id} w={w} accent={accent} onTap={()=>onSelect(w,true)}/>)}
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
+function DetailScreen({ workout, accent, onBack, onStart, onEdit }){
+  const lastSes = GT_SESSIONS.find(s=>s.workoutId===workout.id);
+  return (
+    <Screen>
+      <div style={{ paddingBottom:120 }}>
+        <div style={{ position:'sticky', top:0, zIndex:10, padding:'52px 16px 12px',
+          display:'flex', justifyContent:'space-between',
+          background:'linear-gradient(to bottom, rgba(18,18,18,1) 70%, rgba(18,18,18,0))' }}>
+          <BackPill label="Workouts" onClick={onBack} accent={accent}/>
+          <button onClick={onEdit} style={{ background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:999,
+            padding:'8px 14px', display:'flex', alignItems:'center', gap:5, color:accent.primary, fontSize:14, fontWeight:500, cursor:'pointer', fontFamily:T.font }}><I.pencil/> Edit</button>
+        </div>
+        <div style={{ padding:'0 20px 16px' }}>
+          <div style={{ fontSize:12, fontWeight:600, color:accent.primary, letterSpacing:0.6, textTransform:'uppercase', marginBottom:6 }}>Día {workout.day} · ~{workout.estMin} min</div>
+          <div style={{ fontSize:28, fontWeight:700, color:T.text, lineHeight:1.1, letterSpacing:-0.5, marginBottom:12 }}>{workout.title}</div>
+          <div style={{ display:'flex', gap:16, fontSize:13, color:T.text3 }}>
+            <span>{totalExercises(workout)} exercises</span><span>{totalSets(workout)} sets</span><span>{workout.timesDone}× done</span>
+          </div>
+          {lastSes && (
+            <button onClick={()=>onStart(workout)} style={{ marginTop:14, width:'100%', background:T.bg1, border:`1px solid ${T.bord}`,
+              borderRadius:12, padding:'10px 14px', display:'flex', alignItems:'center', gap:10, cursor:'pointer', fontFamily:T.font, textAlign:'left' }}>
+              <span style={{ color:accent.primary }}><I.repeat/></span>
+              <span style={{ flex:1 }}>
+                <span style={{ display:'block', fontSize:13, fontWeight:600, color:T.text }}>Repeat — last done {fmtAgo(lastSes.date)}</span>
+                <span style={{ display:'block', fontSize:11, color:T.text3 }}>Pre-fills last session's weights & reps</span>
+              </span>
+              <span style={{ color:T.text4 }}><I.chev/></span>
+            </button>
+          )}
+        </div>
+        <div style={{ display:'flex', flexDirection:'column', gap:14, padding:'0 20px' }}>
+          {workout.sections.map(s=>(
+            <div key={s.id} style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:16, padding:'14px 16px' }}>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
+                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                  <span style={{ fontSize:16 }}>{sectionEmoji(s.kind)}</span>
+                  <span style={{ fontSize:17, fontWeight:600, color:T.text, letterSpacing:-0.2 }}>{s.name}</span>
+                </div>
+                {s.rounds && <span style={{ fontSize:11, color:T.text3 }}>{s.rounds} rondas · {s.time} min</span>}
+              </div>
+              <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+                {s.items.map(it=>{
+                  const ex=exById(it.exId);
+                  return (
+                    <div key={it.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10 }}>
+                      <div style={{ minWidth:0 }}>
+                        <div style={{ fontSize:15, color:T.text }}>{ex.name}</div>
+                        <div style={{ fontSize:11, color:T.text4 }}>{ex.muscle} · {ex.equip}</div>
+                      </div>
+                      <div style={{ fontSize:12, color:T.text3, fontFamily:T.mono, textAlign:'right', flexShrink:0 }}>{rxSummary(it.rx)}</div>
+                    </div>
+                  );
+                })}
+              </div>
+              {s.note && <div style={{ marginTop:10, fontSize:12, color:T.text3, fontStyle:'italic' }}>{s.note}</div>}
+            </div>
+          ))}
+        </div>
+        <div style={{ position:'absolute', left:16, right:16, bottom:26, zIndex:30 }}>
+          <Btn accent={accent} full size="lg" onClick={()=>onStart(workout)} style={{ borderRadius:16, boxShadow:`0 12px 30px ${accent.primary}44` }}>Start workout →</Btn>
+        </div>
+      </div>
+    </Screen>
+  );
+}
+/* ===================================================================
+   SHEET  — bottom modal used by the builder
+=================================================================== */
+function Sheet({ title, onClose, accent, children, footer }){
+  return (
+    <div style={{ position:'absolute', inset:0, zIndex:80, display:'flex', flexDirection:'column', justifyContent:'flex-end' }}>
+      <div onClick={onClose} style={{ position:'absolute', inset:0, background:'rgba(0,0,0,0.55)', backdropFilter:'blur(2px)' }}/>
+      <div className="gt-sheet" style={{ position:'relative', background:T.bg1, borderTopLeftRadius:22, borderTopRightRadius:22,
+        border:`0.5px solid ${T.bord}`, maxHeight:'88%', display:'flex', flexDirection:'column', overflow:'hidden' }}>
+        <div style={{ padding:'10px 0 6px', display:'flex', justifyContent:'center' }}>
+          <div style={{ width:38, height:5, borderRadius:99, background:T.bord }}/>
+        </div>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'4px 16px 12px', borderBottom:`0.5px solid ${T.sep}` }}>
+          <div style={{ fontSize:17, fontWeight:600, color:T.text }}>{title}</div>
+          <button onClick={onClose} style={{ background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:999, padding:8, color:T.text2, cursor:'pointer', display:'flex' }}><I.close/></button>
+        </div>
+        <div style={{ overflowY:'auto', flex:1 }}>{children}</div>
+        {footer && <div style={{ padding:'12px 16px 26px', borderTop:`0.5px solid ${T.sep}`, background:T.bg1 }}>{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   EXERCISE PICKER  — choose from library while building
+=================================================================== */
+function ExercisePicker({ accent, onPick, onClose, onCreate }){
+  const [q,setQ]=useState('');
+  const [mus,setMus]=useState('All');
+  const filtered=GT_EXERCISES.filter(e=>
+    (mus==='All'||e.muscle===mus) && e.name.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <Sheet title="Add exercise" onClose={onClose} accent={accent}>
+      <div style={{ padding:'12px 16px 8px' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:8, background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:12, padding:'9px 12px' }}>
+          <span style={{ color:T.text3 }}><I.search/></span>
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search exercises" style={{ flex:1, background:'transparent', border:'none', outline:'none', color:T.text, fontSize:15, fontFamily:T.font }}/>
+        </div>
+      </div>
+      <div style={{ display:'flex', gap:6, padding:'4px 16px 10px', overflowX:'auto' }}>
+        {['All',...MUSCLES].map(m=>(
+          <button key={m} onClick={()=>setMus(m)} style={{ flexShrink:0, fontSize:12, fontWeight:600, padding:'5px 11px', borderRadius:999,
+            background:mus===m?accent.soft:T.bg2, color:mus===m?accent.primary:T.text3, border:`1px solid ${mus===m?accent.primary+'66':T.bord}`,
+            cursor:'pointer', fontFamily:T.font }}>{m}</button>
+        ))}
+      </div>
+      <div style={{ padding:'0 12px 4px' }}>
+        {filtered.map(e=>(
+          <button key={e.id} onClick={()=>onPick(e)} style={{ width:'100%', textAlign:'left', display:'flex', alignItems:'center', gap:12,
+            background:'transparent', border:'none', borderTop:`0.5px solid ${T.sep}`, padding:'12px 8px', cursor:'pointer', fontFamily:T.font }}>
+            <div style={{ width:38, height:38, borderRadius:10, background:T.bg2, display:'flex', alignItems:'center', justifyContent:'center', color:accent.primary, flexShrink:0 }}><I.dumb/></div>
+            <div style={{ flex:1, minWidth:0 }}>
+              <div style={{ fontSize:15, fontWeight:500, color:T.text }}>{e.name}</div>
+              <div style={{ fontSize:12, color:T.text3 }}>{e.muscle} · {e.equip}{e.bw?' · BW':''}</div>
+            </div>
+            <span style={{ color:accent.primary }}><I.plusFill/></span>
+          </button>
+        ))}
+        <button onClick={onCreate} style={{ width:'100%', margin:'10px 0 16px', background:'transparent', border:`1px dashed ${T.bord}`, borderRadius:12,
+          color:accent.primary, padding:13, fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:T.font, display:'flex', alignItems:'center', justifyContent:'center', gap:5 }}>
+          <I.plus/> Create new exercise
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/* ===================================================================
+   PRESCRIPTION EDITOR  — set the target; switches by type
+=================================================================== */
+function NumStep({ label, value, set, step=1, suffix }){
+  return (
+    <div style={{ flex:1, background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:12, padding:'10px 10px 12px' }}>
+      <div style={{ fontSize:10, color:T.text3, letterSpacing:0.5, textTransform:'uppercase', marginBottom:6 }}>{label}</div>
+      <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+        <button onClick={()=>set(Math.max(0, +(value-step).toFixed(2)))} style={stepBtn}>−</button>
+        <div style={{ flex:1, textAlign:'center', fontSize:20, fontWeight:700, color:T.text, fontFamily:T.mono, fontVariantNumeric:'tabular-nums' }}>{value}<span style={{ fontSize:11, color:T.text3, fontWeight:500 }}>{suffix}</span></div>
+        <button onClick={()=>set(+(value+step).toFixed(2))} style={stepBtn}>+</button>
+      </div>
+    </div>
+  );
+}
+const stepBtn={ width:30, height:32, borderRadius:8, background:T.bg3, border:`1px solid ${T.bord}`, color:T.text2, fontSize:18, cursor:'pointer', fontFamily:T.font, lineHeight:1 };
+
+function PrescriptionEditor({ ex, initial, accent, onSave, onClose }){
+  const [rx,setRx]=useState(initial || { type:ex.defaultRx||'sets', sets:3, reps:10, weight:0, minutes:10, repsPerMin:4, holdSec:30, capMin:8, target:'', bw:ex.bw });
+  const set=(k,v)=>setRx(p=>({...p,[k]:v}));
+  return (
+    <Sheet title={ex.name} onClose={onClose} accent={accent}
+      footer={<Btn accent={accent} full size="lg" onClick={()=>onSave(rx)}>Add to workout</Btn>}>
+      <div style={{ padding:'14px 16px 8px' }}>
+        <div style={{ fontSize:11, fontWeight:600, color:T.text3, letterSpacing:0.5, textTransform:'uppercase', marginBottom:8 }}>Prescription type</div>
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+          {RX_TYPES.map(t=>{
+            const on=rx.type===t.id;
+            return (
+              <button key={t.id} onClick={()=>set('type',t.id)} style={{ display:'flex', alignItems:'center', gap:8,
+                background:on?accent.soft:T.bg2, border:`1px solid ${on?accent.primary:T.bord}`, borderRadius:12, padding:'11px 12px',
+                cursor:'pointer', fontFamily:T.font, color:on?accent.primary:T.text2 }}>
+                <t.icon/><span style={{ fontSize:13, fontWeight:600 }}>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div style={{ padding:'14px 16px 4px' }}>
+        {rx.type==='sets' && (<>
+          <div style={{ display:'flex', gap:8, marginBottom:8 }}>
+            <NumStep label="Sets" value={rx.sets} set={v=>set('sets',v)} />
+            <NumStep label="Reps" value={rx.reps} set={v=>set('reps',v)} />
+          </div>
+          <div style={{ display:'flex', gap:8 }}>
+            <NumStep label="Weight" value={rx.weight} set={v=>set('weight',v)} step={2.5} suffix=" kg"/>
+            <button onClick={()=>set('bw',!rx.bw)} style={{ flex:1, background:rx.bw?accent.soft:T.bg2, border:`1px solid ${rx.bw?accent.primary:T.bord}`,
+              borderRadius:12, color:rx.bw?accent.primary:T.text3, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:T.font }}>Bodyweight</button>
+          </div>
+          <div style={{ fontSize:12, color:T.text3, marginTop:10, fontFamily:T.mono }}>Preview: {rxSummary(rx)}</div>
+        </>)}
+
+        {rx.type==='emom' && (<>
+          <div style={{ display:'flex', gap:8, marginBottom:8 }}>
+            <NumStep label="Minutes" value={rx.minutes} set={v=>set('minutes',v)} suffix=" min"/>
+            <NumStep label="Reps / min" value={rx.repsPerMin} set={v=>set('repsPerMin',v)} />
+          </div>
+          <NumStep label="Load (optional)" value={rx.weight} set={v=>set('weight',v)} step={1} suffix=" kg"/>
+          <div style={{ fontSize:12, color:T.text3, marginTop:10, fontFamily:T.mono }}>Preview: {rxSummary(rx)} → one check per minute</div>
+        </>)}
+
+        {rx.type==='duration' && (<>
+          <div style={{ display:'flex', gap:8, marginBottom:8 }}>
+            <NumStep label="Sets" value={rx.sets} set={v=>set('sets',v)} />
+            <NumStep label="Hold" value={rx.holdSec} set={v=>set('holdSec',v)} step={5} suffix=" s"/>
+          </div>
+          <NumStep label="Load (optional)" value={rx.weight} set={v=>set('weight',v)} step={2.5} suffix=" kg"/>
+          <div style={{ fontSize:12, color:T.text3, marginTop:10, fontFamily:T.mono }}>Preview: {rxSummary(rx)}</div>
+        </>)}
+
+        {rx.type==='amrap' && (<>
+          <NumStep label="Time cap" value={rx.capMin} set={v=>set('capMin',v)} suffix=" min"/>
+          <div style={{ marginTop:8 }}>
+            <div style={{ fontSize:10, color:T.text3, letterSpacing:0.5, textTransform:'uppercase', marginBottom:6 }}>Target (optional)</div>
+            <input value={rx.target} onChange={e=>set('target',e.target.value)} placeholder="e.g. 3×12 or 100 reps" style={{ width:'100%', boxSizing:'border-box', background:T.bg2,
+              border:`1px solid ${T.bord}`, borderRadius:10, padding:'11px 12px', color:T.text, fontSize:15, fontFamily:T.font, outline:'none' }}/>
+          </div>
+          <div style={{ fontSize:12, color:T.text3, marginTop:10, fontFamily:T.mono }}>Preview: {rxSummary(rx)} → log reps/rounds achieved</div>
+        </>)}
+      </div>
+    </Sheet>
+  );
+}
+
+/* ===================================================================
+   WORKOUT BUILDER  — create / edit a template
+=================================================================== */
+const KIND_OPTS=[['warmup','🔥 Entrada'],['power','⚡ Potencia'],['main','🏋️ Principal'],['aux','➕ Complementarios']];
+function BuilderScreen({ workout, accent, onClose, onSave, initialSheet }){
+  const seed = workout ? JSON.parse(JSON.stringify(workout))
+    : { id:'new', day:23, title:'', estMin:45, timesDone:0, sections:[{ id:'s'+Date.now(), name:'Principal', kind:'main', items:[] }] };
+  const [draft,setDraft]=useState(seed);
+  const [sheet,setSheet]=useState(initialSheet||null); // {mode:'pick'|'rx', sectionId, ex}
+  const update=fn=>setDraft(p=>{ const c=JSON.parse(JSON.stringify(p)); fn(c); return c; });
+
+  const addSection=()=>update(c=>c.sections.push({ id:'s'+Date.now(), name:'New section', kind:'aux', items:[] }));
+  const removeItem=(sid,iid)=>update(c=>{ const s=c.sections.find(x=>x.id===sid); s.items=s.items.filter(i=>i.id!==iid); });
+  const setKind=(sid,kind)=>update(c=>{ const s=c.sections.find(x=>x.id===sid); s.kind=kind; s.name=KIND_OPTS.find(k=>k[0]===kind)[1].split(' ')[1]; });
+  const addItem=(sid,ex,rx)=>update(c=>{ const s=c.sections.find(x=>x.id===sid); s.items.push({ id:'i'+Date.now(), exId:ex.id, rx }); });
+
+  const exTotal=flatItems(draft).length;
+  return (
+    <Screen>
+      <div style={{ paddingBottom:120 }}>
+        <div style={{ position:'sticky', top:0, zIndex:10, padding:'52px 16px 10px', display:'flex', alignItems:'center', justifyContent:'space-between',
+          background:'linear-gradient(to bottom, rgba(18,18,18,1) 78%, rgba(18,18,18,0))' }}>
+          <button onClick={onClose} style={{ background:'transparent', border:'none', color:accent.primary, fontSize:16, cursor:'pointer', fontFamily:T.font, padding:4 }}>Cancel</button>
+          <div style={{ fontSize:16, fontWeight:600, color:T.text }}>{workout?'Edit workout':'New workout'}</div>
+          <button onClick={()=>onSave(draft)} style={{ background:'transparent', border:'none', color:draft.title?accent.primary:T.text4, fontSize:16, fontWeight:600, cursor:'pointer', fontFamily:T.font, padding:4 }}>Save</button>
+        </div>
+
+        <div style={{ padding:'0 20px 8px' }}>
+          <input value={draft.title} onChange={e=>update(c=>c.title=e.target.value)} placeholder="Workout name"
+            style={{ width:'100%', boxSizing:'border-box', background:'transparent', border:'none', borderBottom:`1px solid ${T.bord}`,
+              color:T.text, fontSize:24, fontWeight:700, letterSpacing:-0.5, fontFamily:T.font, outline:'none', padding:'4px 0 10px' }}/>
+          <div style={{ fontSize:12, color:T.text3, marginTop:8 }}>{draft.sections.length} sections · {exTotal} exercises · {totalSets(draft)} sets</div>
+        </div>
+
+        <div style={{ padding:'8px 16px 0', display:'flex', flexDirection:'column', gap:14 }}>
+          {draft.sections.map(s=>(
+            <div key={s.id} style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:16, padding:'12px 12px 8px' }}>
+              <div style={{ display:'flex', gap:6, marginBottom:10, overflowX:'auto' }}>
+                {KIND_OPTS.map(([k,l])=>(
+                  <button key={k} onClick={()=>setKind(s.id,k)} style={{ flexShrink:0, fontSize:12, fontWeight:600, padding:'5px 10px', borderRadius:999,
+                    background:s.kind===k?accent.soft:T.bg2, color:s.kind===k?accent.primary:T.text3, border:`1px solid ${s.kind===k?accent.primary+'66':T.bord}`, cursor:'pointer', fontFamily:T.font }}>{l}</button>
+                ))}
+              </div>
+              {s.items.map(it=>{
+                const ex=exById(it.exId);
+                return (
+                  <div key={it.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 4px', borderTop:`0.5px solid ${T.sep}` }}>
+                    <span style={{ color:T.text4 }}><I.grip/></span>
+                    <div style={{ flex:1, minWidth:0 }}>
+                      <div style={{ fontSize:15, fontWeight:500, color:T.text }}>{ex.name}</div>
+                      <button onClick={()=>setSheet({ mode:'rx', sectionId:s.id, ex, item:it })} style={{ background:'none', border:'none', padding:0, cursor:'pointer', fontFamily:T.mono, fontSize:12, color:accent.primary }}>{rxSummary(it.rx)} ›</button>
+                    </div>
+                    <button onClick={()=>removeItem(s.id,it.id)} style={{ background:'none', border:'none', color:T.text4, cursor:'pointer', display:'flex' }}><I.trash/></button>
+                  </div>
+                );
+              })}
+              <button onClick={()=>setSheet({ mode:'pick', sectionId:s.id })} style={{ width:'100%', marginTop:8, background:'transparent', border:`1px dashed ${T.bord}`,
+                borderRadius:10, color:accent.primary, padding:10, fontSize:13, fontWeight:600, cursor:'pointer', fontFamily:T.font, display:'flex', alignItems:'center', justifyContent:'center', gap:5 }}><I.plus/> Add exercise</button>
+            </div>
+          ))}
+          <button onClick={addSection} style={{ background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:14, color:T.text2, padding:13,
+            fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:T.font, display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}><I.layers/> Add section</button>
+        </div>
+      </div>
+
+      {sheet?.mode==='pick' && (
+        <ExercisePicker accent={accent} onClose={()=>setSheet(null)}
+          onPick={ex=>setSheet({ mode:'rx', sectionId:sheet.sectionId, ex })}
+          onCreate={()=>setSheet({ mode:'rx', sectionId:sheet.sectionId, ex:{ id:'ex-custom', name:'New exercise', muscle:'Full body', equip:'—', defaultRx:'sets' } })}/>
+      )}
+      {sheet?.mode==='rx' && (
+        <PrescriptionEditor accent={accent} ex={sheet.ex} initial={sheet.item?.rx}
+          onClose={()=>setSheet(null)}
+          onSave={rx=>{ if(sheet.item){ update(c=>{ const s=c.sections.find(x=>x.id===sheet.sectionId); const it=s.items.find(i=>i.id===sheet.item.id); it.rx=rx; }); } else { addItem(sheet.sectionId, sheet.ex, rx); } setSheet(null); }}/>
+      )}
+    </Screen>
+  );
+}
+/* ===================================================================
+   EXERCISE LIBRARY  — index + detail + editor
+=================================================================== */
+function ExercisesScreen({ accent, onOpen, onNew }){
+  const [q,setQ]=useState('');
+  const [mus,setMus]=useState('All');
+  const list=GT_EXERCISES.filter(e=>(mus==='All'||e.muscle===mus)&&e.name.toLowerCase().includes(q.toLowerCase()));
+  const groups={};
+  list.forEach(e=>{ const k=e.name[0].toUpperCase(); (groups[k]=groups[k]||[]).push(e); });
+  return (
+    <Screen>
+      <div style={{ paddingBottom:110 }}>
+        <div style={{ padding:'58px 20px 8px', display:'flex', alignItems:'flex-end', justifyContent:'space-between' }}>
+          <div style={{ fontSize:34, fontWeight:700, color:T.text, letterSpacing:-0.6 }}>Exercises</div>
+          <button onClick={onNew} style={{ background:T.bg2, border:`1px solid ${T.bord}`, color:accent.primary, borderRadius:999,
+            padding:'6px 12px', fontSize:12, fontWeight:600, cursor:'pointer', display:'flex', alignItems:'center', gap:4, fontFamily:T.font }}><I.plus/> New</button>
+        </div>
+        <div style={{ padding:'10px 20px 6px' }}>
+          <div style={{ display:'flex', alignItems:'center', gap:8, background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:12, padding:'9px 12px' }}>
+            <span style={{ color:T.text3 }}><I.search/></span>
+            <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search exercises" style={{ flex:1, background:'transparent', border:'none', outline:'none', color:T.text, fontSize:15, fontFamily:T.font }}/>
+          </div>
+        </div>
+        <div style={{ display:'flex', gap:6, padding:'6px 20px 10px', overflowX:'auto' }}>
+          {['All',...MUSCLES].map(m=>(
+            <button key={m} onClick={()=>setMus(m)} style={{ flexShrink:0, fontSize:12, fontWeight:600, padding:'5px 11px', borderRadius:999,
+              background:mus===m?accent.soft:T.bg2, color:mus===m?accent.primary:T.text3, border:`1px solid ${mus===m?accent.primary+'66':T.bord}`, cursor:'pointer', fontFamily:T.font }}>{m}</button>
+          ))}
+        </div>
+        <div style={{ padding:'0 20px' }}>
+          {Object.keys(groups).sort().map(letter=>(
+            <div key={letter} style={{ marginBottom:8 }}>
+              <div style={{ fontSize:12, fontWeight:700, color:T.text4, padding:'8px 4px 4px', letterSpacing:0.5 }}>{letter}</div>
+              <div style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:14, overflow:'hidden' }}>
+                {groups[letter].map((e,i)=>{
+                  const pr=prByExId(e.id);
+                  return (
+                    <button key={e.id} onClick={()=>onOpen(e)} style={{ width:'100%', textAlign:'left', display:'flex', alignItems:'center', gap:12,
+                      background:'transparent', border:'none', borderTop:i?`0.5px solid ${T.sep}`:'none', padding:'12px 14px', cursor:'pointer', fontFamily:T.font }}>
+                      <div style={{ width:36, height:36, borderRadius:9, background:T.bg2, display:'flex', alignItems:'center', justifyContent:'center', color:accent.primary, flexShrink:0 }}><I.dumb/></div>
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ fontSize:15, fontWeight:500, color:T.text }}>{e.name}</div>
+                        <div style={{ fontSize:12, color:T.text3 }}>{e.muscle} · {e.equip}</div>
+                      </div>
+                      {pr && <Chip tone="green" accent={accent}>PR {pr.weight?`${pr.weight}kg`:`${pr.value}`}</Chip>}
+                      <span style={{ color:T.text4 }}><I.chev/></span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
+function MiniTrend({ data, accent }){
+  const W=300,H=64,P=4;
+  const max=Math.max(...data.map(d=>d.v)), min=Math.min(...data.map(d=>d.v)), rng=max-min||1;
+  const pts=data.map((d,i)=>[P+(i/(data.length-1))*(W-2*P), P+(1-(d.v-min)/rng)*(H-2*P)]);
+  const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width:'100%', display:'block' }}>
+      <defs><linearGradient id="mt" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={accent.primary} stopOpacity="0.3"/><stop offset="100%" stopColor={accent.primary} stopOpacity="0"/></linearGradient></defs>
+      <path d={`${path} L ${pts[pts.length-1][0]} ${H} L ${pts[0][0]} ${H} Z`} fill="url(#mt)"/>
+      <path d={path} fill="none" stroke={accent.primary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      {pts.map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r={i===pts.length-1?3.5:0} fill={accent.primary}/>)}
+    </svg>
+  );
+}
+
+function ExerciseDetailScreen({ ex, accent, onBack, onEdit, onOpenPR }){
+  const pr=prByExId(ex.id);
+  // sessions that used this exercise
+  const used=GT_SESSIONS.filter(s=>{ const w=woById(s.workoutId); return w && flatItems(w).some(it=>it.exId===ex.id); });
+  return (
+    <Screen>
+      <div style={{ paddingBottom:30 }}>
+        <div style={{ position:'sticky', top:0, zIndex:10, padding:'52px 16px 12px', display:'flex', justifyContent:'space-between',
+          background:'linear-gradient(to bottom, rgba(18,18,18,1) 70%, rgba(18,18,18,0))' }}>
+          <BackPill label="Exercises" onClick={onBack} accent={accent}/>
+          <button onClick={onEdit} style={{ background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:999, padding:'8px 14px', display:'flex', alignItems:'center', gap:5, color:accent.primary, fontSize:14, fontWeight:500, cursor:'pointer', fontFamily:T.font }}><I.pencil/> Edit</button>
+        </div>
+        <div style={{ padding:'0 20px 16px' }}>
+          <div style={{ fontSize:28, fontWeight:700, color:T.text, letterSpacing:-0.5, lineHeight:1.1, marginBottom:8 }}>{ex.name}</div>
+          <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+            <Chip accent={accent}>{ex.muscle}</Chip><Chip accent={accent}>{ex.equip}</Chip>{ex.bw && <Chip accent={accent}>Bodyweight</Chip>}
+            <Chip accent={accent}>Used in {ex.usedIn} workouts</Chip>
+          </div>
+          {ex.note && <div style={{ marginTop:12, fontSize:14, color:T.text2, lineHeight:1.5 }}>{ex.note}</div>}
+        </div>
+
+        {pr && (
+          <div style={{ padding:'0 20px 14px' }}>
+            <button onClick={()=>onOpenPR(pr)} style={{ width:'100%', textAlign:'left', cursor:'pointer', fontFamily:T.font,
+              background:`linear-gradient(135deg, ${GREEN_SOFT}, ${T.bg1})`, border:`1px solid ${T.success}55`, borderRadius:16, padding:14, display:'flex', alignItems:'center', gap:12 }}>
+              <div style={{ width:40, height:40, borderRadius:999, background:GREEN_SOFT, color:T.success, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}><I.trophy/></div>
+              <div style={{ flex:1 }}>
+                <div style={{ fontSize:10, color:T.success, fontWeight:700, letterSpacing:0.5, textTransform:'uppercase' }}>Personal record · {pr.type}</div>
+                <div style={{ fontSize:17, fontWeight:700, color:T.text, fontFamily:T.mono }}>{pr.weight?`${pr.weight} kg × ${pr.reps}`:`${pr.value} reps`}</div>
+                <div style={{ fontSize:12, color:T.text3 }}>{new Date(pr.date).toLocaleDateString('en',{month:'short',day:'numeric'})} · tap to open that session</div>
+              </div>
+              <span style={{ color:T.text4 }}><I.chev/></span>
+            </button>
+          </div>
+        )}
+
+        {pr && pr.e1rm>0 && (
+          <div style={{ padding:'0 20px 14px' }}>
+            <div style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:16, padding:16 }}>
+              <div style={{ display:'flex', justifyContent:'space-between', marginBottom:8 }}>
+                <div style={{ fontSize:11, color:T.text3, letterSpacing:0.5, textTransform:'uppercase' }}>Est. 1RM · trend</div>
+                <div style={{ fontSize:12, fontWeight:600, color:accent.primary }}>{pr.e1rm} kg</div>
+              </div>
+              <MiniTrend data={GT_PR_TREND} accent={accent}/>
+            </div>
+          </div>
+        )}
+
+        <div style={{ padding:'0 20px' }}>
+          <div style={{ fontSize:11, fontWeight:600, color:T.text3, letterSpacing:0.5, textTransform:'uppercase', marginBottom:8, padding:'0 4px' }}>Recent sessions</div>
+          <div style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:14, overflow:'hidden' }}>
+            {used.length? used.slice(0,5).map((s,i)=>(
+              <div key={s.id} style={{ display:'flex', alignItems:'center', padding:'11px 14px', borderTop:i?`0.5px solid ${T.sep}`:'none', gap:10 }}>
+                <span style={{ color:T.text4 }}><I.cal/></span>
+                <div style={{ flex:1, fontSize:13, color:T.text2 }}>{new Date(s.date).toLocaleDateString('en',{month:'short',day:'numeric'})}</div>
+                <div style={{ fontSize:13, color:T.text3, fontFamily:T.mono }}>{woById(s.workoutId).title.split(' ')[0]}…</div>
+                {s.prExIds.includes(ex.id) && <Chip tone="green" accent={accent}>PR</Chip>}
+              </div>
+            )) : <div style={{ padding:'14px', fontSize:13, color:T.text3 }}>No sessions yet.</div>}
+          </div>
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
+function ExerciseEditorScreen({ ex, accent, onClose, onSave }){
+  const [d,setD]=useState(ex || { id:'new', name:'', muscle:'Shoulders', equip:'Barbell', bw:false, defaultRx:'sets', note:'' });
+  const set=(k,v)=>setD(p=>({...p,[k]:v}));
+  const EQUIP=['Barbell','Dumbbell','Kettlebell','Machine','Cable','Bodyweight','Rings','Band','Med ball','Other'];
+  return (
+    <Screen>
+      <div style={{ paddingBottom:40 }}>
+        <div style={{ padding:'52px 16px 12px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+          <button onClick={onClose} style={{ background:'transparent', border:'none', color:accent.primary, fontSize:16, cursor:'pointer', fontFamily:T.font, padding:4 }}>Cancel</button>
+          <div style={{ fontSize:16, fontWeight:600, color:T.text }}>{ex?'Edit exercise':'New exercise'}</div>
+          <button onClick={()=>onSave(d)} style={{ background:'transparent', border:'none', color:d.name?accent.primary:T.text4, fontSize:16, fontWeight:600, cursor:'pointer', fontFamily:T.font, padding:4 }}>Save</button>
+        </div>
+        <div style={{ padding:'0 20px', display:'flex', flexDirection:'column', gap:16 }}>
+          <Field label="Name"><input value={d.name} onChange={e=>set('name',e.target.value)} placeholder="Exercise name" style={inp}/></Field>
+          <Field label="Primary muscle"><Pills value={d.muscle} set={v=>set('muscle',v)} options={MUSCLES} accent={accent}/></Field>
+          <Field label="Equipment"><Pills value={d.equip} set={v=>set('equip',v)} options={EQUIP} accent={accent}/></Field>
+          <Field label="Default prescription"><Pills value={d.defaultRx} set={v=>set('defaultRx',v)} options={RX_TYPES.map(r=>r.id)} labels={RX_TYPES.reduce((a,r)=>(a[r.id]=r.label,a),{})} accent={accent}/></Field>
+          <button onClick={()=>set('bw',!d.bw)} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:12, padding:'12px 14px', cursor:'pointer', fontFamily:T.font }}>
+            <span style={{ fontSize:15, color:T.text }}>Bodyweight movement</span>
+            <span style={{ width:44, height:26, borderRadius:99, background:d.bw?accent.primary:T.bg3, position:'relative', transition:'background 150ms' }}>
+              <span style={{ position:'absolute', top:3, left:d.bw?21:3, width:20, height:20, borderRadius:99, background:'#fff', transition:'left 150ms' }}/>
+            </span>
+          </button>
+          <Field label="Notes / cues"><textarea value={d.note} onChange={e=>set('note',e.target.value)} placeholder="Form cues, setup, tempo…" style={{ ...inp, minHeight:88, resize:'vertical', lineHeight:1.5 }}/></Field>
+        </div>
+      </div>
+    </Screen>
+  );
+}
+const inp={ width:'100%', boxSizing:'border-box', background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:12, padding:'12px 14px', color:T.text, fontSize:15, fontFamily:T.font, outline:'none' };
+function Field({ label, children }){
+  return <div><div style={{ fontSize:11, fontWeight:600, color:T.text3, letterSpacing:0.5, textTransform:'uppercase', marginBottom:8 }}>{label}</div>{children}</div>;
+}
+function Pills({ value, set, options, labels, accent }){
+  return (
+    <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+      {options.map(o=>{
+        const on=value===o;
+        return <button key={o} onClick={()=>set(o)} style={{ fontSize:13, fontWeight:600, padding:'7px 12px', borderRadius:999,
+          background:on?accent.soft:T.bg2, color:on?accent.primary:T.text3, border:`1px solid ${on?accent.primary+'66':T.bord}`, cursor:'pointer', fontFamily:T.font }}>{labels?labels[o]:o}</button>;
+      })}
+    </div>
+  );
+}
+/* ===================================================================
+   ACTIVE SESSION  — log actual reps/weight/time against the template
+   Each prescription type renders its own loggable rows.
+=================================================================== */
+function buildSession(workout){
+  return {
+    workoutId:workout.id, startedAt:Date.now(),
+    exercises: flatItems(workout).map(it=>{
+      const ex=exById(it.exId); const rx=it.rx; const n=rxSetCount(rx);
+      return {
+        itemId:it.id, exId:it.exId, name:ex.name, sectionName:it.sectionName, sectionKind:it.sectionKind, rx,
+        rows: Array.from({length:n},(_,i)=>({
+          i,
+          weight: rx.weight||0,
+          reps: rx.type==='sets'?rx.reps:(rx.type==='emom'?rx.repsPerMin:(rx.type==='amrap'?0:0)),
+          sec: rx.type==='duration'?rx.holdSec:0,
+          done:false,
+        })),
+      };
+    }),
+  };
+}
+function SetCheck({ done, onTap, accent, size=32 }){
+  return <button onClick={onTap} style={{ width:size, height:size, borderRadius:8, background:done?accent.primary:'transparent',
+    border:`2px solid ${done?accent.primary:T.bord}`, color:'#fff', cursor:'pointer', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', transition:'all 150ms' }}>{done && <I.check/>}</button>;
+}
+function Cell({ value, onChange, suffix, disabled, accent }){
+  return (
+    <div style={{ display:'flex', alignItems:'baseline', justifyContent:'center', gap:3, background:disabled?'transparent':T.bg2,
+      border:`1px solid ${disabled?'transparent':T.bord}`, borderRadius:8, padding:'8px 6px', opacity:disabled?0.55:1 }}>
+      <input value={value} type="number" onChange={e=>onChange(parseFloat(e.target.value)||0)} readOnly={disabled}
+        style={{ width:'100%', background:'transparent', border:'none', outline:'none', color:T.text, fontSize:16, fontWeight:600,
+          fontFamily:T.mono, fontVariantNumeric:'tabular-nums', textAlign:'center', minWidth:0, padding:0 }}/>
+      {suffix && <span style={{ fontSize:11, color:T.text3 }}>{suffix}</span>}
+    </div>
+  );
+}
+// One exercise card in the active list — branches on prescription type
+function ActiveCard({ e, eIdx, toggle, edit, accent }){
+  const done=e.rows.filter(r=>r.done).length, all=e.rows.length;
+  const someDone=done>0, complete=done===all;
+  const rxType=RX_TYPES.find(t=>t.id===e.rx.type);
+  return (
+    <div style={{ background:T.bg1, border:`1px solid ${someDone&&!complete?accent.primary+'88':T.bord}`, borderRadius:16, padding:'14px 14px 10px',
+      opacity:complete?0.6:1, transition:'opacity 250ms' }}>
+      <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', marginBottom:3 }}>
+        <div style={{ fontSize:11, color:T.text3, letterSpacing:0.4, textTransform:'uppercase' }}>{sectionEmoji(e.sectionKind)} {e.sectionName}</div>
+        <div style={{ fontSize:11, color:T.text3, fontFamily:T.mono }}>{done}/{all}</div>
+      </div>
+      <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
+        <div style={{ fontSize:17, fontWeight:600, color:T.text, letterSpacing:-0.2, flex:1 }}>{e.name}</div>
+        <Chip accent={accent}><span style={{ display:'inline-flex', alignItems:'center', gap:3 }}>{rxType.label}</span></Chip>
+      </div>
+      <div style={{ fontSize:11, color:T.text4, fontFamily:T.mono, marginBottom:8 }}>Target: {rxSummary(e.rx)}</div>
+
+      {/* SETS / DURATION grid: weight + (reps|sec) + check */}
+      {(e.rx.type==='sets'||e.rx.type==='duration') && (<>
+        <div style={{ display:'grid', gridTemplateColumns:'24px 1fr 1fr 40px', gap:8, fontSize:10, color:T.text4, letterSpacing:0.5, textTransform:'uppercase', padding:'4px 0' }}>
+          <div>Set</div><div style={{ textAlign:'center' }}>Weight</div><div style={{ textAlign:'center' }}>{e.rx.type==='duration'?'Time':'Reps'}</div><div/>
+        </div>
+        {e.rows.map((r,sIdx)=>(
+          <div key={sIdx} style={{ display:'grid', gridTemplateColumns:'24px 1fr 1fr 40px', gap:8, alignItems:'center', padding:'6px 0', borderTop:sIdx?`0.5px solid ${T.sep}`:'none' }}>
+            <div style={{ fontSize:14, fontWeight:600, color:r.done?accent.primary:T.text2, fontFamily:T.mono, textAlign:'center' }}>{sIdx+1}</div>
+            <Cell value={r.weight} onChange={v=>edit(eIdx,sIdx,'weight',v)} suffix="kg" disabled={r.done} accent={accent}/>
+            {e.rx.type==='duration'
+              ? <Cell value={r.sec} onChange={v=>edit(eIdx,sIdx,'sec',v)} suffix="s" disabled={r.done} accent={accent}/>
+              : <Cell value={r.reps} onChange={v=>edit(eIdx,sIdx,'reps',v)} disabled={r.done} accent={accent}/>}
+            <SetCheck done={r.done} onTap={()=>toggle(eIdx,sIdx)} accent={accent}/>
+          </div>
+        ))}
+      </>)}
+
+      {/* EMOM: a grid of per-minute chips, log reps achieved */}
+      {e.rx.type==='emom' && (
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:6, marginTop:4 }}>
+          {e.rows.map((r,sIdx)=>(
+            <button key={sIdx} onClick={()=>toggle(eIdx,sIdx)} style={{ background:r.done?accent.soft:T.bg2, border:`1px solid ${r.done?accent.primary+'88':T.bord}`,
+              borderRadius:8, padding:'6px 2px 7px', cursor:'pointer', fontFamily:T.font, display:'flex', flexDirection:'column', alignItems:'center', gap:1 }}>
+              <div style={{ fontSize:8, color:r.done?accent.primary:T.text4, fontWeight:700, letterSpacing:0.4, textTransform:'uppercase' }}>Min {sIdx+1}</div>
+              <div style={{ fontSize:15, fontWeight:700, color:r.done?accent.primary:T.text, fontFamily:T.mono }}>{r.reps}</div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* AMRAP: one big reps-achieved field */}
+      {e.rx.type==='amrap' && (
+        <div style={{ display:'flex', alignItems:'center', gap:12, marginTop:4 }}>
+          <div style={{ flex:1, background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:12, padding:'10px 12px' }}>
+            <div style={{ fontSize:10, color:T.text3, letterSpacing:0.5, textTransform:'uppercase', marginBottom:2 }}>Reps / rounds done</div>
+            <input value={e.rows[0].reps} type="number" onChange={ev=>edit(eIdx,0,'reps',parseFloat(ev.target.value)||0)} readOnly={e.rows[0].done}
+              style={{ width:'100%', background:'transparent', border:'none', outline:'none', color:T.text, fontSize:26, fontWeight:700, fontFamily:T.mono, padding:0 }}/>
+          </div>
+          <SetCheck done={e.rows[0].done} onTap={()=>toggle(eIdx,0)} accent={accent} size={44}/>
+        </div>
+      )}
+    </div>
+  );
+}
+function ActiveHeader({ workout, elapsed, rest, progress, onClose, accent }){
+  const mm=String(Math.floor(elapsed/60)).padStart(2,'0'), ss=String(elapsed%60).padStart(2,'0');
+  return (
+    <div style={{ position:'sticky', top:0, zIndex:10, background:'rgba(18,18,18,0.85)', backdropFilter:'blur(20px) saturate(180%)', WebkitBackdropFilter:'blur(20px) saturate(180%)',
+      borderBottom:`0.5px solid ${T.sep}`, padding:'52px 16px 12px' }}>
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
+        <button onClick={onClose} style={{ background:T.bg2, border:`1px solid ${T.bord}`, borderRadius:999, padding:8, color:T.text2, cursor:'pointer', display:'flex' }}><I.close/></button>
+        <div style={{ flex:1, textAlign:'center', minWidth:0 }}>
+          <div style={{ fontSize:11, color:T.text3, letterSpacing:0.5, textTransform:'uppercase' }}>Día {workout.day}</div>
+          <div style={{ fontSize:14, fontWeight:600, color:T.text, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{workout.title}</div>
+        </div>
+        <div style={{ background:rest?accent.soft:T.bg2, border:`1px solid ${rest?accent.primary+'66':T.bord}`, borderRadius:999, padding:'6px 12px',
+          fontSize:13, fontWeight:600, color:rest?accent.primary:T.text, fontFamily:T.mono, minWidth:62, textAlign:'center' }}>{rest?`${Math.ceil(rest)}s`:`${mm}:${ss}`}</div>
+      </div>
+      <div style={{ marginTop:12, height:4, background:T.bg2, borderRadius:2, overflow:'hidden' }}>
+        <div style={{ width:`${progress*100}%`, height:'100%', background:accent.primary, transition:'width 300ms' }}/>
+      </div>
+    </div>
+  );
+}
+function ActiveScreen({ workout, accent, onClose, onFinish }){
+  const [session,setSession]=useState(()=>buildSession(workout));
+  const [now,setNow]=useState(Date.now());
+  const [restEnd,setRestEnd]=useState(null);
+  const lastDone=useRef(0);
+  useEffect(()=>{ const id=setInterval(()=>setNow(Date.now()),500); return ()=>clearInterval(id); },[]);
+  const toggle=(eIdx,sIdx)=>setSession(p=>{ const c=JSON.parse(JSON.stringify(p)); c.exercises[eIdx].rows[sIdx].done=!c.exercises[eIdx].rows[sIdx].done; return c; });
+  const edit=(eIdx,sIdx,k,v)=>setSession(p=>{ const c=JSON.parse(JSON.stringify(p)); c.exercises[eIdx].rows[sIdx][k]=v; return c; });
+  useEffect(()=>{ const dc=session.exercises.reduce((a,e)=>a+e.rows.filter(r=>r.done).length,0); if(dc>lastDone.current) setRestEnd(Date.now()+90000); lastDone.current=dc; },[session]);
+
+  const elapsed=Math.floor((now-session.startedAt)/1000);
+  const rest=restEnd&&restEnd>now?(restEnd-now)/1000:0;
+  const totalAll=session.exercises.reduce((a,e)=>a+e.rows.length,0);
+  const doneAll=session.exercises.reduce((a,e)=>a+e.rows.filter(r=>r.done).length,0);
+  const progress=totalAll?doneAll/totalAll:0, complete=progress===1;
+  return (
+    <div style={{ height:'100%', display:'flex', flexDirection:'column', background:T.bg0 }}>
+      <ActiveHeader workout={workout} elapsed={elapsed} rest={rest} progress={progress} onClose={onClose} accent={accent}/>
+      <div style={{ flex:1, overflowY:'auto' }}>
+        <div style={{ padding:'12px 16px 150px', display:'flex', flexDirection:'column', gap:12 }}>
+          {session.exercises.map((e,eIdx)=><ActiveCard key={e.itemId} e={e} eIdx={eIdx} toggle={toggle} edit={edit} accent={accent}/>)}
+        </div>
+      </div>
+      <div style={{ position:'absolute', left:16, right:16, bottom:26, zIndex:25 }}>
+        <button onClick={()=>onFinish(session,elapsed)} style={{ width:'100%', height:52, borderRadius:14,
+          background:complete?accent.primary:'rgba(28,28,30,0.85)', backdropFilter:'blur(20px)', WebkitBackdropFilter:'blur(20px)',
+          border:complete?'none':`1px solid ${T.bord}`, color:complete?'#fff':T.text, fontSize:16, fontWeight:600, cursor:'pointer', fontFamily:T.font,
+          boxShadow:complete?`0 12px 30px ${accent.primary}66`:'0 8px 20px rgba(0,0,0,0.4)', transition:'all 250ms' }}>
+          {complete?'Finish workout ✓':`Finish · ${doneAll}/${totalAll} sets`}
+        </button>
+      </div>
+    </div>
+  );
+}
+function computeStats(session, elapsedSec){
+  const sets=session.exercises.reduce((a,e)=>a+e.rows.filter(r=>r.done).length,0);
+  const volume=Math.round(session.exercises.reduce((a,e)=>a+e.rows.filter(r=>r.done).reduce((b,r)=>b+(r.weight||0)*(r.reps||0),0),0));
+  const press=session.exercises.find(e=>/press militar/i.test(e.name));
+  const prs=press&&press.rows.some(r=>r.done&&r.weight>=50)?1:0;
+  return { duration:Math.max(1,Math.round(elapsedSec/60)), sets, volume, prs };
+}
+function SummaryScreen({ workout, stats, accent, onDone }){
+  const { duration, sets, volume, prs }=stats;
+  return (
+    <Screen>
+      <div style={{ padding:'58px 20px 30px' }}>
+        <div style={{ width:56, height:56, borderRadius:999, background:accent.soft, color:accent.primary, display:'flex', alignItems:'center', justifyContent:'center', marginBottom:16 }}><I.check/></div>
+        <div style={{ fontSize:28, fontWeight:700, color:T.text, lineHeight:1.1, letterSpacing:-0.5 }}>Workout complete</div>
+        <div style={{ fontSize:15, color:T.text3, marginTop:4, marginBottom:24 }}>{workout.title}</div>
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:12 }}>
+          {[{k:'Duration',v:duration,s:'min'},{k:'Volume',v:volume.toLocaleString(),s:'kg'},{k:'Sets',v:sets,s:'completed'},{k:'PRs',v:prs,s:prs===1?'new record':'records',hl:prs>0}].map(m=>(
+            <div key={m.k} style={{ background:m.hl?`linear-gradient(135deg, ${accent.soft}, ${T.bg1})`:T.bg1, border:`1px solid ${m.hl?accent.primary+'66':T.bord}`, borderRadius:14, padding:14 }}>
+              <div style={{ fontSize:11, color:T.text3, letterSpacing:0.4, textTransform:'uppercase', marginBottom:4 }}>{m.k}</div>
+              <div style={{ fontSize:30, fontWeight:700, color:m.hl?accent.primary:T.text, letterSpacing:-0.5, lineHeight:1 }}>{m.v}</div>
+              <div style={{ fontSize:11, color:T.text3, marginTop:2 }}>{m.s}</div>
+            </div>
+          ))}
+        </div>
+        {prs>0 && (
+          <div style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:14, padding:14, marginTop:12, display:'flex', alignItems:'center', gap:12 }}>
+            <div style={{ width:40, height:40, borderRadius:999, background:GREEN_SOFT, color:T.success, display:'flex', alignItems:'center', justifyContent:'center' }}><I.trophy/></div>
+            <div style={{ flex:1 }}>
+              <div style={{ fontSize:11, color:T.success, fontWeight:600, letterSpacing:0.4, textTransform:'uppercase' }}>New PR</div>
+              <div style={{ fontSize:15, fontWeight:600, color:T.text }}>Press Militar — 52 kg</div>
+              <div style={{ fontSize:12, color:T.text3 }}>+2 kg from last session</div>
+            </div>
+          </div>
+        )}
+        <Btn accent={accent} full size="lg" onClick={onDone} style={{ marginTop:24 }}>Save & close</Btn>
+      </div>
+    </Screen>
+  );
+}
+/* ===================================================================
+   HISTORY  — list of completed sessions + session detail
+=================================================================== */
+function HistoryScreen({ accent, onOpen }){
+  return (
+    <Screen>
+      <div style={{ paddingBottom:110 }}>
+        <TitleBlock eyebrow={`${GT_SESSIONS.length} sessions · all-time`} title="History"/>
+        <div style={{ padding:'8px 20px 14px' }}>
+          <div style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:16, padding:16 }}>
+            <div style={{ fontSize:11, color:T.text3, letterSpacing:0.5, textTransform:'uppercase', marginBottom:10 }}>This week</div>
+            <div style={{ display:'flex', gap:20 }}>
+              {[['2','sessions'],['2h 6m','time'],['1','PR']].map(([v,l],i)=>(
+                <div key={l}><div style={{ fontSize:24, fontWeight:700, color:i===2?accent.primary:T.text }}>{v}</div><div style={{ fontSize:11, color:T.text3 }}>{l}</div></div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div style={{ padding:'0 20px', display:'flex', flexDirection:'column', gap:10 }}>
+          {GT_SESSIONS.map(s=>{
+            const w=woById(s.workoutId);
+            return (
+              <button key={s.id} onClick={()=>onOpen(s)} style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:14, padding:14,
+                display:'flex', alignItems:'center', gap:12, cursor:'pointer', textAlign:'left', width:'100%', color:'inherit', fontFamily:T.font }}>
+                <div style={{ width:40, textAlign:'center', flexShrink:0 }}>
+                  <div style={{ fontSize:11, color:T.text3, textTransform:'uppercase' }}>{new Date(s.date).toLocaleDateString('en',{month:'short'})}</div>
+                  <div style={{ fontSize:22, fontWeight:700, color:T.text, lineHeight:1 }}>{new Date(s.date).getDate()}</div>
+                </div>
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ fontSize:14, fontWeight:600, color:T.text, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{w.title}</div>
+                  <div style={{ fontSize:12, color:T.text3, marginTop:2 }}>{s.durationMin} min · {s.volume.toLocaleString()} kg</div>
+                </div>
+                {s.prExIds.length>0 && <Chip tone="green" accent={accent}>PR</Chip>}
+                <span style={{ color:T.text4 }}><I.chev/></span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </Screen>
+  );
+}
+// deterministic per-session actuals
+function sessionRows(session, ex, it){
+  const seed=session.id.charCodeAt(session.id.length-1)+it.id.length;
+  const rnd=i=>((seed*9301+i*49297)%233280)/233280;
+  const rx=it.rx, n=rxSetCount(rx);
+  return Array.from({length:n},(_,i)=>{
+    if(rx.type==='duration') return { label:`${i+1}`, val:`${rx.holdSec - (rnd(i)<0.3?5:0)}s${rx.weight?` @ ${rx.weight}kg`:''}` };
+    if(rx.type==='emom') return { label:`m${i+1}`, val:`${rx.repsPerMin}` };
+    if(rx.type==='amrap') return { label:'done', val: rx.target||`${8+ (seed%5)} rounds` };
+    const wd=rx.ramping?Math.round(i*5):0;
+    return { label:`${i+1}`, val:`${(rx.weight||0)+wd}kg × ${rx.reps - (rnd(i)<0.2?1:0)}` };
+  });
+}
+function SessionDetailScreen({ session, accent, onBack, highlightExId }){
+  const w=woById(session.workoutId);
+  const ref=useRef(null);
+  useEffect(()=>{ if(highlightExId&&ref.current) ref.current.scrollIntoView({ behavior:'smooth', block:'center' }); },[highlightExId]);
+  return (
+    <Screen>
+      <div style={{ paddingBottom:30 }}>
+        <div style={{ position:'sticky', top:0, zIndex:10, padding:'52px 16px 12px', background:'linear-gradient(to bottom, rgba(18,18,18,1) 70%, rgba(18,18,18,0))' }}>
+          <BackPill label={highlightExId?'Back':'History'} onClick={onBack} accent={accent}/>
+        </div>
+        <div style={{ padding:'0 20px 16px' }}>
+          <div style={{ fontSize:12, fontWeight:600, color:accent.primary, letterSpacing:0.6, textTransform:'uppercase', marginBottom:6 }}>{fmtDate(session.date)}</div>
+          <div style={{ fontSize:26, fontWeight:700, color:T.text, lineHeight:1.1, letterSpacing:-0.5, marginBottom:12 }}>{w.title}</div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8 }}>
+            {[{k:'Duration',v:session.durationMin+'m'},{k:'Volume',v:session.volume.toLocaleString()+' kg'},{k:'PRs',v:session.prExIds.length,hl:session.prExIds.length>0}].map(m=>(
+              <div key={m.k} style={{ background:m.hl?`linear-gradient(135deg, ${accent.soft}, ${T.bg1})`:T.bg1, border:`1px solid ${m.hl?accent.primary+'66':T.bord}`, borderRadius:12, padding:10 }}>
+                <div style={{ fontSize:10, color:T.text3, letterSpacing:0.4, textTransform:'uppercase' }}>{m.k}</div>
+                <div style={{ fontSize:18, fontWeight:700, color:m.hl?accent.primary:T.text, marginTop:2, fontVariantNumeric:'tabular-nums' }}>{m.v}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ display:'flex', flexDirection:'column', gap:12, padding:'0 20px' }}>
+          {w.sections.map(s=>(
+            <div key={s.id} style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:16, padding:'12px 14px' }}>
+              <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10 }}>
+                <span style={{ fontSize:14 }}>{sectionEmoji(s.kind)}</span>
+                <span style={{ fontSize:11, fontWeight:600, color:T.text3, letterSpacing:0.5, textTransform:'uppercase' }}>{s.name}</span>
+              </div>
+              <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+                {s.items.map(it=>{
+                  const ex=exById(it.exId); const hot=highlightExId===it.exId; const isPr=session.prExIds.includes(it.exId);
+                  return (
+                    <div key={it.id} ref={hot?ref:null} style={{ borderRadius:10, padding:hot?'8px':'0', margin:hot?'-2px':0,
+                      background:hot?`linear-gradient(135deg, ${GREEN_SOFT}, transparent)`:'transparent', border:hot?`1px solid ${T.success}55`:'none' }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:5 }}>
+                        <span style={{ fontSize:14, fontWeight:600, color:T.text }}>{ex.name}</span>
+                        {isPr && <Chip tone="green" accent={accent}>PR</Chip>}
+                      </div>
+                      <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
+                        {sessionRows(session,ex,it).map((r,i)=>(
+                          <div key={i} style={{ padding:'4px 8px', background:T.bg2, borderRadius:6, fontSize:11, color:T.text2, fontFamily:T.mono, border:`0.5px solid ${T.sep}` }}>
+                            <span style={{ color:T.text4 }}>{r.label}</span> · {r.val}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
+/* ===================================================================
+   PROGRESS  — volume bars, e1RM trend, entry to PR screen
+=================================================================== */
+function BarChart({ data, accent }){
+  const max=Math.max(...data.map(d=>d.v)), W=320, H=90, gap=6, bw=(W-gap*(data.length-1))/data.length;
+  return (
+    <svg viewBox={`0 0 ${W} ${H+18}`} style={{ width:'100%', display:'block' }}>
+      {data.map((d,i)=>{ const h=(d.v/max)*H, x=i*(bw+gap), last=i===data.length-1;
+        return <g key={i}><rect x={x} y={H-h} width={bw} height={h} rx={3} fill={last?accent.primary:T.bg3}/><text x={x+bw/2} y={H+12} textAnchor="middle" fontSize="9" fill={T.text3} fontFamily={T.font}>{d.w}</text></g>; })}
+    </svg>
+  );
+}
+function LineChart({ data, accent }){
+  const W=320,H=110,P=8, max=Math.max(...data.map(d=>d.v)), min=Math.min(...data.map(d=>d.v)), rng=max-min||1;
+  const pts=data.map((d,i)=>[P+(i/(data.length-1))*(W-2*P), P+(1-(d.v-min)/rng)*(H-2*P)]);
+  const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  return (
+    <svg viewBox={`0 0 ${W} ${H+18}`} style={{ width:'100%', display:'block' }}>
+      <defs><linearGradient id="lc" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={accent.primary} stopOpacity="0.35"/><stop offset="100%" stopColor={accent.primary} stopOpacity="0"/></linearGradient></defs>
+      <path d={`${path} L ${pts[pts.length-1][0]} ${H} L ${pts[0][0]} ${H} Z`} fill="url(#lc)"/>
+      <path d={path} fill="none" stroke={accent.primary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      {pts.map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r={i===pts.length-1?4:2} fill={i===pts.length-1?accent.primary:T.bg1} stroke={accent.primary} strokeWidth="1.5"/>)}
+      <text x={pts[0][0]} y={H+12} fontSize="9" fill={T.text3} fontFamily={T.font}>{data[0].date}</text>
+      <text x={pts[pts.length-1][0]} y={H+12} fontSize="9" fill={T.text3} fontFamily={T.font} textAnchor="end">{data[data.length-1].date}</text>
+    </svg>
+  );
+}
+function ProgressScreen({ accent, onPRs }){
+  return (
+    <Screen>
+      <div style={{ paddingBottom:110 }}>
+        <TitleBlock eyebrow="Last 8 weeks" title="Progress"/>
+        {/* PR entry */}
+        <div style={{ padding:'10px 20px 6px' }}>
+          <button onClick={onPRs} style={{ width:'100%', textAlign:'left', cursor:'pointer', fontFamily:T.font,
+            background:`linear-gradient(135deg, ${accent.soft}, ${T.bg1})`, border:`1px solid ${accent.primary}66`, borderRadius:16, padding:16, display:'flex', alignItems:'center', gap:14 }}>
+            <div style={{ width:44, height:44, borderRadius:12, background:accent.soft, color:accent.primary, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}><I.trophy/></div>
+            <div style={{ flex:1 }}>
+              <div style={{ fontSize:11, color:accent.primary, fontWeight:700, letterSpacing:0.5, textTransform:'uppercase' }}>Personal records</div>
+              <div style={{ fontSize:16, fontWeight:600, color:T.text }}>{GT_PRS.length} records · 3 this month</div>
+            </div>
+            <span style={{ color:T.text4 }}><I.chev/></span>
+          </button>
+        </div>
+        {/* Weekly volume */}
+        <div style={{ padding:'10px 20px 0' }}>
+          <div style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:16, padding:16 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', marginBottom:10 }}>
+              <div><div style={{ fontSize:11, color:T.text3, letterSpacing:0.5, textTransform:'uppercase' }}>Weekly volume</div>
+                <div style={{ fontSize:22, fontWeight:700, color:T.text, marginTop:2 }}>18,450 <span style={{ fontSize:13, fontWeight:500, color:T.text3 }}>kg</span></div></div>
+              <Chip tone="green" accent={accent}>+8% vs last</Chip>
+            </div>
+            <BarChart data={GT_WEEKLY_VOL} accent={accent}/>
+          </div>
+        </div>
+        {/* e1RM */}
+        <div style={{ padding:'12px 20px 0' }}>
+          <div style={{ background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:16, padding:16 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:10 }}>
+              <div><div style={{ fontSize:11, color:T.text3, letterSpacing:0.5, textTransform:'uppercase' }}>Press Militar · est. 1RM</div>
+                <div style={{ fontSize:22, fontWeight:700, color:T.text, marginTop:2 }}>52 <span style={{ fontSize:13, fontWeight:500, color:T.text3 }}>kg</span></div></div>
+              <div style={{ fontSize:11, fontWeight:600, color:accent.primary }}>+14 kg · 3mo</div>
+            </div>
+            <LineChart data={GT_PR_TREND} accent={accent}/>
+          </div>
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
+/* ===================================================================
+   PR SCREEN  — dedicated records list, tap → originating session
+=================================================================== */
+function PRScreen({ accent, onBack, onOpenSession }){
+  const [filter,setFilter]=useState('All');
+  const TYPES=['All','1RM','Volume','Reps'];
+  const list=GT_PRS.filter(p=>filter==='All'|| (filter==='1RM'?/RM/.test(p.type):p.type===filter));
+  return (
+    <Screen>
+      <div style={{ paddingBottom:110 }}>
+        <div style={{ position:'sticky', top:0, zIndex:10, padding:'52px 16px 6px', background:'linear-gradient(to bottom, rgba(18,18,18,1) 80%, rgba(18,18,18,0))' }}>
+          <BackPill label="Progress" onClick={onBack} accent={accent}/>
+        </div>
+        <div style={{ padding:'4px 20px 6px' }}>
+          <div style={{ fontSize:34, fontWeight:700, color:T.text, letterSpacing:-0.6 }}>Records</div>
+          <div style={{ fontSize:13, color:T.text3, marginTop:4 }}>Your best lift on every movement</div>
+        </div>
+        <div style={{ display:'flex', gap:6, padding:'8px 20px 12px' }}>
+          {TYPES.map(t=>(
+            <button key={t} onClick={()=>setFilter(t)} style={{ fontSize:12, fontWeight:600, padding:'6px 13px', borderRadius:999,
+              background:filter===t?accent.soft:T.bg2, color:filter===t?accent.primary:T.text3, border:`1px solid ${filter===t?accent.primary+'66':T.bord}`, cursor:'pointer', fontFamily:T.font }}>{t}</button>
+          ))}
+        </div>
+        <div style={{ padding:'0 20px', display:'flex', flexDirection:'column', gap:10 }}>
+          {list.map(pr=>{
+            const ex=exById(pr.exId);
+            return (
+              <button key={pr.id} onClick={()=>onOpenSession(pr)} style={{ width:'100%', textAlign:'left', cursor:'pointer', fontFamily:T.font,
+                background:T.bg1, border:`1px solid ${T.bord}`, borderRadius:16, padding:'14px 16px', display:'flex', alignItems:'center', gap:14 }}>
+                <div style={{ width:44, height:44, borderRadius:12, background:GREEN_SOFT, color:T.success, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}><I.trophy/></div>
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ fontSize:16, fontWeight:600, color:T.text }}>{ex.name}</div>
+                  <div style={{ fontSize:12, color:T.text3 }}>{pr.type} · {new Date(pr.date).toLocaleDateString('en',{month:'short',day:'numeric'})} · {pr.delta}</div>
+                </div>
+                <div style={{ textAlign:'right' }}>
+                  <div style={{ fontSize:18, fontWeight:700, color:T.text, fontFamily:T.mono }}>{pr.weight?`${pr.weight}`:pr.value}<span style={{ fontSize:11, color:T.text3, fontWeight:500 }}>{pr.weight?' kg':' reps'}</span></div>
+                  {pr.weight ? <div style={{ fontSize:11, color:T.text3, fontFamily:T.mono }}>× {pr.reps}</div> : null}
+                </div>
+                <span style={{ color:T.text4 }}><I.chev/></span>
+              </button>
+            );
+          })}
+        </div>
+        <div style={{ padding:'14px 24px 0', fontSize:11, color:T.text4, lineHeight:1.5 }}>Tap any record to jump to the exact session where you set it.</div>
+      </div>
+    </Screen>
+  );
+}
+/* ===================================================================
+   INTERACTIVE APP  — full router across all four tabs + flows
+=================================================================== */
+function AppPhone({ accent }){
+  const [tab,setTab]=useState('workouts');
+  const [stacks,setStacks]=useState({
+    workouts:[{ name:'workouts' }],
+    exercises:[{ name:'exercises' }],
+    history:[{ name:'history' }],
+    progress:[{ name:'progress' }],
+  });
+  const route=stacks[tab][stacks[tab].length-1];
+  const push=(r,t=tab)=>setStacks(s=>({ ...s, [t]:[...s[t], r] }));
+  const pop=()=>setStacks(s=>({ ...s, [tab]:s[tab].slice(0,-1) }));
+  const reset=(t,r)=>setStacks(s=>({ ...s, [t]:[r] }));
+  const goTab=t=>setTab(t);
+  const fullscreen = route.name==='active'||route.name==='summary'||route.name==='builder'||route.name==='exerciseEdit';
+
+  return (
+    <Phone>
+      <div style={{ position:'absolute', inset:0, background:T.bg0, overflow:'hidden', borderRadius:48 }}>
+        <div key={tab+route.name+(route.workout?.id||route.ex?.id||route.session?.id||'')} style={{ height:'100%' }}>
+
+          {/* WORKOUTS TAB */}
+          {tab==='workouts' && route.name==='workouts' &&
+            <WorkoutsScreen workouts={GT_WORKOUTS} accent={accent}
+              onSelect={(w,preview)=>push(preview?{name:'detail',workout:w}:{name:'detail',workout:w})}
+              onNew={()=>push({ name:'builder' })}/>}
+          {tab==='workouts' && route.name==='detail' &&
+            <DetailScreen workout={route.workout} accent={accent} onBack={pop}
+              onStart={w=>push({ name:'active', workout:w })}
+              onEdit={()=>push({ name:'builder', workout:route.workout })}/>}
+          {tab==='workouts' && route.name==='builder' &&
+            <BuilderScreen workout={route.workout} accent={accent} onClose={pop} onSave={()=>reset('workouts',[{name:'workouts'}])||setStacks(s=>({...s,workouts:[{name:'workouts'}]}))}/>}
+          {tab==='workouts' && route.name==='active' &&
+            <ActiveScreen workout={route.workout} accent={accent} onClose={pop}
+              onFinish={(ses,el)=>push({ name:'summary', workout:route.workout, stats:computeStats(ses,el) })}/>}
+          {tab==='workouts' && route.name==='summary' &&
+            <SummaryScreen workout={route.workout} stats={route.stats} accent={accent}
+              onDone={()=>setStacks(s=>({ ...s, workouts:[{name:'workouts'}] }))}/>}
+
+          {/* EXERCISES TAB */}
+          {tab==='exercises' && route.name==='exercises' &&
+            <ExercisesScreen accent={accent} onOpen={ex=>push({ name:'exercise', ex })} onNew={()=>push({ name:'exerciseEdit' })}/>}
+          {tab==='exercises' && route.name==='exercise' &&
+            <ExerciseDetailScreen ex={route.ex} accent={accent} onBack={pop} onEdit={()=>push({ name:'exerciseEdit', ex:route.ex })}
+              onOpenPR={pr=>{ reset('history',[{name:'history'},{ name:'session', session:sesById(pr.sessionId), highlightExId:pr.exId }]); goTab('history'); }}/>}
+          {tab==='exercises' && route.name==='exerciseEdit' &&
+            <ExerciseEditorScreen ex={route.ex} accent={accent} onClose={pop} onSave={()=>setStacks(s=>({ ...s, exercises:[{name:'exercises'}] }))}/>}
+
+          {/* HISTORY TAB */}
+          {tab==='history' && route.name==='history' &&
+            <HistoryScreen accent={accent} onOpen={s=>push({ name:'session', session:s })}/>}
+          {tab==='history' && route.name==='session' &&
+            <SessionDetailScreen session={route.session} highlightExId={route.highlightExId} accent={accent} onBack={pop}/>}
+
+          {/* PROGRESS TAB */}
+          {tab==='progress' && route.name==='progress' &&
+            <ProgressScreen accent={accent} onPRs={()=>push({ name:'prs' })}/>}
+          {tab==='progress' && route.name==='prs' &&
+            <PRScreen accent={accent} onBack={pop}
+              onOpenSession={pr=>{ reset('history',[{name:'history'},{ name:'session', session:sesById(pr.sessionId), highlightExId:pr.exId }]); goTab('history'); }}/>}
+        </div>
+        {!fullscreen && <TabBar tab={tab} onTab={goTab} accent={accent}/>}
+      </div>
+    </Phone>
+  );
+}
+
+/* — Static spotlight phones (single screen, fixed state) — */
+function StaticPhone({ children }){
+  return <Phone><div style={{ position:'absolute', inset:0, background:T.bg0, overflow:'hidden', borderRadius:48 }}>{children}</div></Phone>;
+}
+const noop=()=>{};
+
+/* ===================================================================
+   PAGE
+=================================================================== */
+function App(){
+  const accent=ACCENTS.purple;
+  return (
+    <>
+      <style>{`
+        @keyframes gt-fade { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:translateY(0);} }
+        .gt-fade { animation: gt-fade 260ms cubic-bezier(0.25,0.1,0.25,1); }
+        @keyframes gt-up { from { transform:translateY(100%);} to { transform:translateY(0);} }
+        .gt-sheet { animation: gt-up 280ms cubic-bezier(0.25,0.1,0.25,1); }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+        input[type=number]{ -moz-appearance:textfield; }
+        button:active { filter:brightness(1.08); }
+      `}</style>
+      <Canvas>
+        <Section title="① Full app — interactive"
+          subtitle="Tap through it. Workouts → Start → log a live session (try the EMOM minute-chips and the AMRAP field on “Press Militar Max”) → Finish → Summary. Switch tabs at the bottom. In Progress, open Records and tap a PR to land on the exact session that set it.">
+          <Artboard label="Tap anywhere — four tabs, full navigation">
+            <AppPhone accent={accent}/>
+          </Artboard>
+        </Section>
+
+        <Section title="② Workout builder + prescriptions"
+          subtitle="Workouts are templates: add sections (Entrada / Potencia / Principal / Complementarios), pull exercises from your library, and set a target per exercise. Four prescription types are supported — sets×reps×weight, interval/EMOM, duration/hold, and AMRAP/to-failure.">
+          <Artboard label="Builder — sections, exercises, inline targets">
+            <StaticPhone><BuilderScreen workout={GT_WORKOUTS[0]} accent={accent} onClose={noop} onSave={noop}/></StaticPhone>
+          </Artboard>
+          <Artboard label="Prescription editor — the 4 target types">
+            <StaticPhone><BuilderScreen workout={GT_WORKOUTS[0]} accent={accent} onClose={noop} onSave={noop}
+              initialSheet={{ mode:'rx', sectionId:'s3', ex:exById('ex-press-mil') }}/></StaticPhone>
+          </Artboard>
+          <Artboard label="Exercise picker — search your library">
+            <StaticPhone><BuilderScreen workout={GT_WORKOUTS[0]} accent={accent} onClose={noop} onSave={noop}
+              initialSheet={{ mode:'pick', sectionId:'s4' }}/></StaticPhone>
+          </Artboard>
+        </Section>
+
+        <Section title="③ Exercise library"
+          subtitle="Create, search, filter and navigate every movement you train. Each exercise carries its muscle/equipment, your form notes, its personal record (one tap to the session that set it) and a session history.">
+          <Artboard label="Library — search + muscle filters, A–Z">
+            <StaticPhone><ExercisesScreen accent={accent} onOpen={noop} onNew={noop}/></StaticPhone>
+          </Artboard>
+          <Artboard label="Exercise detail — PR, e1RM trend, history">
+            <StaticPhone><ExerciseDetailScreen ex={exById('ex-press-mil')} accent={accent} onBack={noop} onEdit={noop} onOpenPR={noop}/></StaticPhone>
+          </Artboard>
+          <Artboard label="Exercise editor — create / edit">
+            <StaticPhone><ExerciseEditorScreen ex={exById('ex-press-mil')} accent={accent} onClose={noop} onSave={noop}/></StaticPhone>
+          </Artboard>
+        </Section>
+
+        <Section title="④ Records → the session that set them"
+          subtitle="A dedicated Records screen lists your best lift per movement, filterable by type. Tapping a record deep-links straight to the session where you hit it, with that exercise highlighted.">
+          <Artboard label="Records — dedicated PR screen">
+            <StaticPhone><PRScreen accent={accent} onBack={noop} onOpenSession={noop}/></StaticPhone>
+          </Artboard>
+          <Artboard label="Session detail — PR exercise highlighted">
+            <StaticPhone><SessionDetailScreen session={sesById('ses-1')} highlightExId="ex-press-mil" accent={accent} onBack={noop}/></StaticPhone>
+          </Artboard>
+          <Artboard label="Progress — volume, e1RM, Records entry">
+            <StaticPhone><ProgressScreen accent={accent} onPRs={noop}/></StaticPhone>
+          </Artboard>
+        </Section>
+
+        <Section title="⑤ Live session — one card per prescription type"
+          subtitle="The active screen renders each exercise according to its prescription: weight+reps cells for sets, weight+time cells for holds, per-minute chips for EMOM, and a single reps-achieved field for AMRAP. Rest timer auto-starts on each completed set.">
+          <Artboard label="Active — sets · duration · EMOM · AMRAP in one workout">
+            <StaticPhone><ActiveScreen workout={GT_WORKOUTS[0]} accent={accent} onClose={noop} onFinish={noop}/></StaticPhone>
+          </Artboard>
+        </Section>
+      </Canvas>
+    </>
+  );
+}
+/*__INSERT__*/
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+</body>
+</html>

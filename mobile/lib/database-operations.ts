@@ -1,4 +1,19 @@
-import { getDatabase, Plan, Section, PlanExercise, Workout, WorkoutSet, boolToInt, intToBool } from './database';
+import {
+  getDatabase,
+  Plan,
+  Section,
+  PlanExercise,
+  WorkoutItem,
+  Workout,
+  WorkoutSet,
+  ExerciseLibraryItem,
+  Exercise,
+  Prescription,
+  boolToInt,
+  intToBool,
+  rxSummary,
+  rxSetCount,
+} from './database';
 
 /**
  * Database operations for plans, workouts, and other entities
@@ -41,17 +56,29 @@ export function getPlans(userId: string): Plan[] {
         time: section.time,
         notes: section.notes,
         orderIndex: section.order_index,
-        exercises: exercises.map((ex) => ({
-          id: ex.id,
-          sectionId: ex.section_id,
-          exerciseId: ex.exercise_id,
-          exerciseName: ex.exercise_name,
-          orderIndex: ex.order_index,
-          targetSets: ex.target_sets,
-          targetReps: ex.target_reps,
-          targetWeight: ex.target_weight,
-          notes: ex.notes,
-        })),
+        exercises: exercises.map((ex) => {
+          // V2: Reconstruct prescription from rx_* columns
+          const prescription: Prescription = {
+            type: ex.rx_type || 'sets',
+            sets: ex.rx_sets || 3,
+            reps: ex.rx_reps || 10,
+            weight: ex.rx_weight || 0,
+          };
+
+          return {
+            id: ex.id,
+            sectionId: ex.section_id,
+            exerciseId: ex.exercise_id,
+            exerciseName: ex.exercise_name,
+            orderIndex: ex.order_index,
+            rx: prescription,
+            notes: ex.notes,
+            // Legacy fields (for backwards compatibility)
+            targetSets: ex.rx_sets,
+            targetReps: String(ex.rx_reps || 10),
+            targetWeight: ex.rx_weight,
+          } as any; // Cast to any for backwards compat
+        }),
       };
     });
 
@@ -104,17 +131,29 @@ export function getPlanById(planId: string): Plan | null {
       time: section.time,
       notes: section.notes,
       orderIndex: section.order_index,
-      exercises: exercises.map((ex) => ({
-        id: ex.id,
-        sectionId: ex.section_id,
-        exerciseId: ex.exercise_id,
-        exerciseName: ex.exercise_name,
-        orderIndex: ex.order_index,
-        targetSets: ex.target_sets,
-        targetReps: ex.target_reps,
-        targetWeight: ex.target_weight,
-        notes: ex.notes,
-      })),
+      exercises: exercises.map((ex) => {
+        // V2: Reconstruct prescription from rx_* columns
+        const prescription: Prescription = {
+          type: ex.rx_type || 'sets',
+          sets: ex.rx_sets || 3,
+          reps: ex.rx_reps || 10,
+          weight: ex.rx_weight || 0,
+        };
+
+        return {
+          id: ex.id,
+          sectionId: ex.section_id,
+          exerciseId: ex.exercise_id,
+          exerciseName: ex.exercise_name,
+          orderIndex: ex.order_index,
+          rx: prescription,
+          notes: ex.notes,
+          // Legacy fields (for backwards compatibility)
+          targetSets: ex.rx_sets,
+          targetReps: String(ex.rx_reps || 10),
+          targetWeight: ex.rx_weight,
+        } as any; // Cast to any for backwards compat
+      }),
     };
   });
 
@@ -175,18 +214,30 @@ export function savePlan(plan: Plan): void {
       );
 
       section.exercises.forEach((exercise) => {
+        // V2 schema: Store as prescription (default to 'sets' type for legacy data)
+        // TODO: Update plan builder to create proper Prescription objects
+        const rxType = 'rx' in exercise ? exercise.rx.type : 'sets';
+
+        // Legacy support: convert targetSets/targetReps/targetWeight to rx_* columns
+        const rxSets = 'targetSets' in exercise ? exercise.targetSets : ('rx' in exercise && exercise.rx.type === 'sets' ? exercise.rx.sets : 3);
+        const rxReps = 'targetReps' in exercise ? parseInt(exercise.targetReps as string) || 10 : ('rx' in exercise && exercise.rx.type === 'sets' ? exercise.rx.reps : 10);
+        const rxWeight = 'targetWeight' in exercise ? exercise.targetWeight : ('rx' in exercise && exercise.rx.type === 'sets' ? exercise.rx.weight : 0);
+
         db.runSync(
-          `INSERT INTO plan_exercises (id, section_id, exercise_id, exercise_name, order_index, target_sets, target_reps, target_weight, notes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO plan_exercises (
+            id, section_id, exercise_id, exercise_name, order_index,
+            rx_type, rx_sets, rx_reps, rx_weight, notes
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             exercise.id,
             section.id,
             exercise.exerciseId,
             exercise.exerciseName,
             exercise.orderIndex,
-            exercise.targetSets,
-            exercise.targetReps,
-            exercise.targetWeight ?? null,
+            rxType,
+            rxSets,
+            rxReps,
+            rxWeight ?? null,
             exercise.notes ?? null,
           ]
         );
@@ -412,4 +463,174 @@ export function getWorkoutsByDateRange(
       })),
     };
   });
+}
+
+// ==================== EXERCISES ====================
+
+/**
+ * Get all exercises (built-in + custom for user)
+ */
+export function getExercises(userId: string): Exercise[] {
+  const db = getDatabase();
+
+  const exercises = db.getAllSync<any>(
+    'SELECT * FROM exercise_library WHERE user_id IS NULL OR user_id = ? ORDER BY name ASC',
+    [userId]
+  );
+
+  return exercises.map((ex) => ({
+    id: ex.id,
+    name: ex.name,
+    muscle: ex.muscle,
+    equipment: ex.equipment,
+    isBodyweight: intToBool(ex.is_bodyweight),
+    defaultRxType: ex.default_rx_type,
+    notes: ex.notes,
+    isCustom: intToBool(ex.is_custom),
+    userId: ex.user_id,
+    createdAt: ex.created_at,
+  }));
+}
+
+/**
+ * Get exercises filtered by muscle group
+ */
+export function getExercisesByMuscleGroup(
+  userId: string,
+  muscle: string
+): Exercise[] {
+  const db = getDatabase();
+
+  const exercises = db.getAllSync<any>(
+    'SELECT * FROM exercise_library WHERE (user_id IS NULL OR user_id = ?) AND muscle = ? ORDER BY name ASC',
+    [userId, muscle]
+  );
+
+  return exercises.map((ex) => ({
+    id: ex.id,
+    name: ex.name,
+    muscle: ex.muscle,
+    equipment: ex.equipment,
+    isBodyweight: intToBool(ex.is_bodyweight),
+    defaultRxType: ex.default_rx_type,
+    notes: ex.notes,
+    isCustom: intToBool(ex.is_custom),
+    userId: ex.user_id,
+    createdAt: ex.created_at,
+  }));
+}
+
+/**
+ * Search exercises by name (case-insensitive)
+ */
+export function searchExercises(
+  userId: string,
+  query: string
+): Exercise[] {
+  const db = getDatabase();
+
+  const exercises = db.getAllSync<any>(
+    'SELECT * FROM exercise_library WHERE (user_id IS NULL OR user_id = ?) AND name LIKE ? ORDER BY name ASC',
+    [userId, `%${query}%`]
+  );
+
+  return exercises.map((ex) => ({
+    id: ex.id,
+    name: ex.name,
+    muscle: ex.muscle,
+    equipment: ex.equipment,
+    isBodyweight: intToBool(ex.is_bodyweight),
+    defaultRxType: ex.default_rx_type,
+    notes: ex.notes,
+    isCustom: intToBool(ex.is_custom),
+    userId: ex.user_id,
+    createdAt: ex.created_at,
+  }));
+}
+
+/**
+ * Get a single exercise by ID
+ */
+export function getExerciseById(exerciseId: string): Exercise | null {
+  const db = getDatabase();
+
+  const exercise = db.getFirstSync<any>(
+    'SELECT * FROM exercise_library WHERE id = ?',
+    [exerciseId]
+  );
+
+  if (!exercise) {
+    return null;
+  }
+
+  return {
+    id: exercise.id,
+    name: exercise.name,
+    muscle: exercise.muscle,
+    equipment: exercise.equipment,
+    isBodyweight: intToBool(exercise.is_bodyweight),
+    defaultRxType: exercise.default_rx_type,
+    notes: exercise.notes,
+    isCustom: intToBool(exercise.is_custom),
+    userId: exercise.user_id,
+    createdAt: exercise.created_at,
+  };
+}
+
+/**
+ * Save an exercise (create or update)
+ */
+export function saveExercise(exercise: Exercise): void {
+  const db = getDatabase();
+
+  try {
+    db.runSync(
+      `INSERT OR REPLACE INTO exercise_library (id, name, muscle, equipment, is_bodyweight, default_rx_type, notes, is_custom, user_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        exercise.id,
+        exercise.name,
+        exercise.muscle,
+        exercise.equipment,
+        boolToInt(exercise.isBodyweight),
+        exercise.defaultRxType,
+        exercise.notes ?? null,
+        boolToInt(exercise.isCustom),
+        exercise.userId ?? null,
+        exercise.createdAt,
+      ]
+    );
+  } catch (error) {
+    console.error('Failed to save exercise:', error);
+    console.error('Exercise data:', JSON.stringify(exercise, null, 2));
+    throw error;
+  }
+}
+
+/**
+ * Delete a custom exercise
+ */
+export function deleteExercise(exerciseId: string): void {
+  const db = getDatabase();
+  db.runSync('DELETE FROM exercise_library WHERE id = ? AND is_custom = 1', [exerciseId]);
+}
+
+/**
+ * Check if exercise name exists (for duplicate detection)
+ */
+export function checkExerciseNameExists(
+  userId: string,
+  name: string,
+  excludeId?: string
+): boolean {
+  const db = getDatabase();
+
+  const query = excludeId
+    ? 'SELECT COUNT(*) as count FROM exercise_library WHERE (user_id IS NULL OR user_id = ?) AND LOWER(name) = LOWER(?) AND id != ?'
+    : 'SELECT COUNT(*) as count FROM exercise_library WHERE (user_id IS NULL OR user_id = ?) AND LOWER(name) = LOWER(?)';
+
+  const params = excludeId ? [userId, name, excludeId] : [userId, name];
+  const result = db.getFirstSync<{ count: number }>(query, params);
+
+  return (result?.count ?? 0) > 0;
 }

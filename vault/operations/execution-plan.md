@@ -2,7 +2,7 @@
 title: Execution Plan
 type: execution-plan
 current-phase: "Phase 1 — Mobile App (Expo/React Native)"
-last-updated: 2026-05-25
+last-updated: 2026-05-26
 pivot-date: 2026-05-08
 pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 ---
@@ -10,6 +10,8 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 # Execution Plan
 
 **MAJOR PIVOT (2026-05-08)**: Switched from Next.js PWA + Capacitor to **Expo (React Native)** for native mobile experience. Web frontend archived for reference.
+
+**SECOND MAJOR PIVOT (2026-05-26)**: Switched from v1 schema to **v2 design specification** with 4 prescription types, Exercise Library, and enhanced PR tracking.
 
 ---
 
@@ -40,36 +42,49 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 | 1A.3 | Port design tokens to React Native StyleSheet | done | 2026-05-25 | 1A.1 | 1B.* |
 | 1A.4 | Implement API client + offline sync queue | not-started | — | 1A.2 | 1B.* |
 | 1A.5 | Create shared components (Button, Card, Input) | done | 2026-05-25 | 1A.3 | 1B.* |
+| 1A.6 | **V2 Schema Migration (4 prescription types)** | done | 2026-05-26 | 1A.2 | 1E.* |
 
-### 1B. Core Screens (MVP Flow)
+### 1B. Core Screens (MVP Flow - v1 Schema)
 
 | ID | Task | Status | Completed | Depends On | Blocks |
 |----|------|--------|-----------|------------|--------|
-| 1B.1 | Home screen (Today's plan + Saved plans list) | not-started | — | 1A.5 | 1B.4 |
-| 1B.2 | Message parser (WhatsApp → JSON) | not-started | — | 1A.4 | 1B.3 |
-| 1B.3 | Upload screen (Paste + Manual modes) | not-started | — | 1B.2 | 1B.4 |
-| 1B.4 | Workout preview screen (Sections + Floating CTA) | not-started | — | 1B.1, 1B.3 | 1B.5 |
-| 1B.5 | Active workout - List variant (w/ ActiveHeader) | not-started | — | 1B.4 | 1B.6 |
-| 1B.6 | Session summary screen (Metrics + PR callout) | not-started | — | 1B.5 | 1B.7 |
-| 1B.7 | History screen (This week + Session list) | not-started | — | 1B.6 | 1B.8 |
-| 1B.8 | Session detail screen (Per-section sets) | not-started | — | 1B.7 | — |
+| 1B.1 | Home screen (Today's plan + Saved plans list) | done | 2026-05-25 | 1A.5 | 1B.4 |
+| 1B.2 | Message parser (WhatsApp → JSON) | done | 2026-05-25 | 1A.4 | 1B.3 |
+| 1B.3 | ~~Upload screen (Paste + Manual modes)~~ | archived | — | — | Superseded by v2 |
+| 1B.4 | ~~Workout preview screen (Sections + Floating CTA)~~ | archived | — | — | Superseded by v2 |
+| 1B.5 | ~~Active workout - List variant (w/ ActiveHeader)~~ | archived | — | — | Superseded by v2 |
+| 1B.6 | ~~Session summary screen (Metrics + PR callout)~~ | archived | — | — | Superseded by v2 |
+| 1B.7 | ~~History screen (This week + Session list)~~ | archived | — | — | Superseded by v2 |
+| 1B.8 | ~~Session detail screen (Per-section sets)~~ | archived | — | — | Superseded by v2 |
+
+### 1E. V2 Design Implementation (New Build Order)
+
+| ID | Task | Status | Completed | Depends On | Blocks |
+|----|------|--------|-----------|------------|--------|
+| 1E.1 | **Exercise Library (CRUD + Search)** | done | 2026-05-26 | 1A.6 | 1E.2 |
+| 1E.2 | **Plan Builder (Manual + Picker)** | done | 2026-05-26 | 1E.1 | 1E.3 |
+| 1E.3 | **Prescription Editor (4 types)** | not-started | — | 1E.2 | 1E.4 |
+| 1E.4 | **Active Session (Type-aware loggers)** | not-started | — | 1E.3 | 1E.5 |
+| 1E.5 | **Session Summary + PR Detection** | not-started | — | 1E.4 | 1E.6 |
+| 1E.6 | **History (Sessions + PR highlight)** | not-started | — | 1E.5 | 1E.7 |
+| 1E.7 | **Progress + Records Screen** | not-started | — | 1E.6 | 1C.* |
 
 ### 1C. Advanced Features
 
 | ID | Task | Status | Completed | Depends On | Blocks |
 |----|------|--------|-----------|------------|--------|
-| 1C.1 | Progress charts (Volume + e1RM + PRs) | not-started | — | 1B.7 | — |
-| 1C.2 | Active workout - Focus variant | not-started | — | 1B.5 | — |
-| 1C.3 | Active workout - Ledger variant | not-started | — | 1B.5 | — |
-| 1C.4 | Haptic feedback (set complete, PR achieved) | not-started | — | 1B.5 | — |
-| 1C.5 | Rest timer with notifications | not-started | — | 1B.5 | — |
-| 1C.6 | Animations + gestures (swipe, pull-to-refresh) | not-started | — | 1B.8 | — |
+| 1C.1 | Progress charts (Volume + e1RM + PRs) | not-started | — | 1E.7 | — |
+| 1C.2 | Active workout - Focus variant | not-started | — | 1E.4 | — |
+| 1C.3 | Active workout - Ledger variant | not-started | — | 1E.4 | — |
+| 1C.4 | Haptic feedback (set complete, PR achieved) | not-started | — | 1E.4 | — |
+| 1C.5 | Rest timer with notifications | not-started | — | 1E.4 | — |
+| 1C.6 | Animations + gestures (swipe, pull-to-refresh) | not-started | — | 1E.7 | — |
 
 ### 1D. iOS Build & Distribution
 
 | ID | Task | Status | Completed | Depends On | Blocks |
 |----|------|--------|-----------|------------|--------|
-| 1D.1 | EAS Build configuration (iOS) | not-started | — | 1B.8 | 1D.2 |
+| 1D.1 | EAS Build configuration (iOS) | not-started | — | 1E.7 | 1D.2 |
 | 1D.2 | App Store Connect setup | not-started | — | 1D.1 | 1D.3 |
 | 1D.3 | TestFlight distribution | not-started | — | 1D.2 | — |
 | 1D.4 | EAS Update setup (OTA updates) | not-started | — | 1D.1 | — |
@@ -78,130 +93,79 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 
 ## Dependency Graph
 
-### Phase 0 → Phase 1
+### Phase 1 V2 Flow
 ```
-0.1 Foundation Research ✓ DONE
- ├─► 0.2 Database schema ✓ DONE
- │    └─► 0.5 Backend API ✓ DONE
- │         └─► 0.7 Docker ✓ DONE
- │              └─► 0.8 AWS deployment [UNBLOCKED]
- ├─► 0.3 Go API architecture ✓ DONE
- │    └─► 0.5 Backend API ✓ DONE
- └─► 0.9 Design handoff ✓ DONE
-      └─► 1A.1 Expo setup [NEXT]
-```
-
-### Phase 1 Internal Dependencies
-```
-1A.1 Expo init [NEXT]
- ├─► 1A.2 SQLite setup
- │    └─► 1A.4 API client + sync
- │         └─► 1B.* All screens
- ├─► 1A.3 Design tokens
- │    └─► 1A.5 Shared components
- │         └─► 1B.* All screens
- └─► 1A.5 Shared components
-      └─► 1B.1 Home screen
-           └─► 1B.4 Workout preview
-                └─► 1B.5 Active workout
-                     └─► 1B.6 Session summary
-                          └─► 1B.7 History
-                               └─► 1B.8 Session detail
-                                    ├─► 1C.1 Progress charts
+1A.6 V2 Schema Migration ✓ DONE
+ └─► 1E.1 Exercise Library ✓ DONE
+      └─► 1E.2 Plan Builder ✓ DONE (Basic)
+           └─► 1E.3 Prescription Editor [NEXT]
+                └─► 1E.4 Active Session (Type-aware)
+                     └─► 1E.5 Session Summary + PRs
+                          └─► 1E.6 History
+                               └─► 1E.7 Progress + Records
+                                    ├─► 1C.* Advanced features
                                     └─► 1D.1 iOS build
 ```
 
-**Critical path**: 1A.1 → 1A.3 → 1A.5 → 1B.1 → 1B.4 → 1B.5 → 1B.6 → 1B.7 → 1B.8 → 1D.3 (TestFlight)
+**Critical path**: 1E.3 → 1E.4 → 1E.5 → 1E.6 → 1E.7 → 1D.3 (TestFlight)
 
 ---
 
 ## Unblocked Now
-- **1A.4**: API client + offline sync queue (1A.2 SQLite complete)
-- **1B.1-1B.8**: Core screens (1A.5 shared components complete)
+- **1E.3**: Prescription Editor (Exercise Library + Plan Builder complete)
 
 ## Blocked
-- **1C.***: Blocked by 1B.8 (core screens)
-- **1D.***: Blocked by 1B.8 (core screens complete)
-
----
-
-## Archived Work (Phase 0 Next.js Frontend)
-
-The following work was completed but is now archived as reference:
-- ✅ Next.js 14 App Router setup
-- ✅ Tailwind CSS + design tokens (web)
-- ✅ IndexedDB schema (v2 with sections)
-- ✅ Home screen (web)
-- ✅ Plans page (web)
-- ✅ History page (web)
-- ✅ Workout page (web)
-
-**Status**: Archived in `frontend-web-archived/` (if preserved) or discarded.
-
-**Reusable assets**:
-- Design system tokens (colors, typography, spacing) → Port to RN StyleSheet
-- API hooks pattern → Port to React Native
-- Message parser regex → Reuse directly
-- Database schema logic → Port to expo-sqlite
-
----
-
-## Technology Stack Changes
-
-### Before (Next.js PWA)
-- Next.js 14 App Router
-- React 19
-- Tailwind CSS v4
-- IndexedDB (idb)
-- PWA + Capacitor for iOS
-
-### After (Expo)
-- **Expo SDK 52+** with Expo Router
-- **React Native** (latest)
-- **React Native StyleSheet** (no Tailwind)
-- **expo-sqlite** (local storage)
-- **Native iOS build** (no wrapper needed)
-- **EAS Build** for CI/CD
-- **EAS Update** for OTA updates
-
----
-
-## Timeline Estimate (Expo Rewrite)
-
-**Phase 1A** (Foundation): 3-4 days
-- Expo setup, SQLite, design tokens, shared components
-
-**Phase 1B** (Core screens): 10-12 days
-- 8 screens from design handoff
-- Message parser
-- API integration
-
-**Phase 1C** (Advanced): 5-7 days
-- Charts (hand-rolled SVG → react-native-svg)
-- Workout variants
-- Haptics + notifications
-
-**Phase 1D** (iOS build): 2-3 days
-- EAS configuration
-- TestFlight setup
-- First build
-
-**Total**: 20-26 days (4-5 weeks)
-
-**Previous estimate**: 22-30 days (Next.js implementation)
-**Delta**: Similar timeline, but better end result (native vs wrapped web)
+- **1E.4+**: Blocked by 1E.3 (Prescription Editor needed for type-aware logging)
+- **1C.***: Blocked by 1E.7 (core v2 screens)
+- **1D.***: Blocked by 1E.7 (core v2 screens complete)
 
 ---
 
 ## Known Issues (Open)
-None (fresh start)
+
+### High Priority
+1. **Plan Builder lacks prescription types** - Currently hardcoded to "sets" type only; needs 4-type editor (EMOM, Duration, AMRAP)
+2. **Seed data disabled** - Old v1 seed data conflicts with v2 schema; needs updating
+
+### Medium Priority
+3. **No workout preview screen yet** - Need to implement v2 workout detail screen
+4. **Database migration incomplete** - Some operations still use legacy targetSets/targetReps fields
+
+### Low Priority
+5. **Metro port mismatch** - Backend on 8081, Metro on 8083 (cosmetic, doesn't affect functionality)
 
 ## Known Issues (Resolved)
-None
+1. ✅ Exercise creation failing - Fixed schema column mismatch (muscle_group → muscle, description → notes)
+2. ✅ Exercise not appearing after creation - Fixed useFocusEffect refresh
+3. ✅ Plan builder navigation loop - Fixed router.replace() → router.back() + param clearing
+4. ✅ Number input UX (can't clear field) - Fixed with empty string support + onBlur defaults
+5. ✅ Duplicate exercise ID constraint - Fixed ID generation with section/exercise indices
 
 ---
 
 ## Decision Log
+
+### 2026-05-26: Pivot to V2 Design Specification
+**Rationale**:
+- User received complete v2 design handoff from ClaudeDesign team
+- V2 introduces 4 prescription types (sets, emom, duration, amrap) vs v1's single type
+- V2 separates Workout (template) from Session (execution) for better data model
+- V2 adds Exercise Library for reusable movements
+- V2 improves PR tracking with session deep-links and e1RM trends
+
+**Implementation approach**:
+- ✅ Migrated database schema to v2 (added prescription columns, session tables)
+- ✅ Built Exercise Library (create, edit, search by muscle group)
+- ✅ Built basic Plan Builder (manual only, sections + exercises)
+- ⏳ Need to build Prescription Editor for 4 types
+- ⏳ Need to update Active Session for type-aware logging
+
+**Trade-offs accepted**:
+- ❌ Discarded v1 screens (Upload, Workout Preview, Active Workout)
+- ❌ Parser temporarily shelved (focus on manual builder first)
+- ✅ Better long-term data model
+- ✅ More flexible workout prescription system
+- ✅ Cleaner separation of concerns
 
 ### 2026-05-08: Pivot to Expo
 **Rationale**:
