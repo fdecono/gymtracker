@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { savePlan } from '@/lib/database-operations';
-import { Plan, Section, PlanExercise } from '@/lib/database';
+import { Plan, Section, PlanExercise, Prescription, rxSummary } from '@/lib/database';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
@@ -32,9 +32,7 @@ interface BuilderExercise {
   exerciseId: string;
   exerciseName: string;
   orderIndex: number;
-  targetSets: number | '';  // Allow empty string for better UX
-  targetReps: string;
-  targetWeight: number | null | '';  // Allow empty string for better UX
+  prescription: Prescription;
 }
 
 const SECTION_KINDS = [
@@ -50,6 +48,8 @@ export default function PlanBuilderScreen() {
     selectedExerciseId?: string;
     selectedExerciseName?: string;
     sectionId?: string;
+    prescriptionData?: string;
+    exerciseId?: string;
   }>();
 
   const [planName, setPlanName] = useState('');
@@ -89,11 +89,45 @@ export default function PlanBuilderScreen() {
     }
   }, [params.selectedExerciseId, params.sectionId, params.selectedExerciseName]);
 
+  // Listen for prescription data from prescription-editor
+  useEffect(() => {
+    if (params.prescriptionData && params.sectionId && params.exerciseId) {
+      try {
+        const prescription = JSON.parse(params.prescriptionData) as Prescription;
+
+        setSections((prev) =>
+          prev.map((section) => {
+            if (section.id === params.sectionId) {
+              return {
+                ...section,
+                exercises: section.exercises.map((ex) =>
+                  ex.id === params.exerciseId ? { ...ex, prescription } : ex
+                ),
+              };
+            }
+            return section;
+          })
+        );
+
+        // Clear params
+        router.setParams({
+          prescriptionData: undefined,
+          sectionId: undefined,
+          exerciseId: undefined,
+        });
+      } catch (error) {
+        console.error('Failed to parse prescription data:', error);
+      }
+    }
+  }, [params.prescriptionData, params.sectionId, params.exerciseId]);
+
   const handleExerciseSelected = (
     sectionId: string,
     exerciseId: string,
     exerciseName: string
   ) => {
+    const newExerciseId = `temp-ex-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
     setSections((prev) =>
       prev.map((section) => {
         if (section.id === sectionId) {
@@ -102,13 +136,11 @@ export default function PlanBuilderScreen() {
             exercises: [
               ...section.exercises,
               {
-                id: `temp-ex-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                id: newExerciseId,
                 exerciseId,
                 exerciseName,
                 orderIndex: section.exercises.length,
-                targetSets: 3,
-                targetReps: '10',
-                targetWeight: null,
+                prescription: { type: 'sets', sets: 3, reps: 10, weight: 0, bodyweight: false },
               },
             ],
           };
@@ -116,6 +148,11 @@ export default function PlanBuilderScreen() {
         return section;
       })
     );
+
+    // Open prescription editor for the new exercise
+    setTimeout(() => {
+      router.push(`/prescription-editor?exerciseName=${encodeURIComponent(exerciseName)}&sectionId=${sectionId}&exerciseId=${newExerciseId}`);
+    }, 100);
   };
 
   const handleAddSection = () => {
@@ -169,24 +206,9 @@ export default function PlanBuilderScreen() {
     );
   };
 
-  const handleUpdateExercise = (
-    sectionId: string,
-    exerciseId: string,
-    field: keyof BuilderExercise,
-    value: any
-  ) => {
-    setSections((prev) =>
-      prev.map((section) => {
-        if (section.id === sectionId) {
-          return {
-            ...section,
-            exercises: section.exercises.map((ex) =>
-              ex.id === exerciseId ? { ...ex, [field]: value } : ex
-            ),
-          };
-        }
-        return section;
-      })
+  const handleEditPrescription = (sectionId: string, exercise: BuilderExercise) => {
+    router.push(
+      `/prescription-editor?exerciseName=${encodeURIComponent(exercise.exerciseName)}&sectionId=${sectionId}&exerciseId=${exercise.id}&existingRx=${encodeURIComponent(JSON.stringify(exercise.prescription))}`
     );
   };
 
@@ -229,10 +251,8 @@ export default function PlanBuilderScreen() {
         exerciseId: ex.exerciseId,
         exerciseName: ex.exerciseName,
         orderIndex: exIdx,
-        targetSets: ex.targetSets === '' ? 3 : ex.targetSets,  // Default to 3 if empty
-        targetReps: ex.targetReps || '10',  // Default to '10' if empty
-        targetWeight: ex.targetWeight === '' ? null : ex.targetWeight,  // Convert empty to null
-        notes: null,
+        rx: ex.prescription,
+        notes: undefined,
       }));
 
       return {
@@ -411,90 +431,20 @@ export default function PlanBuilderScreen() {
                           </TouchableOpacity>
                         </View>
 
-                        <View style={styles.exerciseInputs}>
-                          {/* Sets */}
-                          <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Sets</Text>
-                            <TextInput
-                              style={styles.numberInput}
-                              value={exercise.targetSets === '' ? '' : String(exercise.targetSets)}
-                              onChangeText={(text) => {
-                                // Allow empty or valid number
-                                if (text === '') {
-                                  handleUpdateExercise(section.id, exercise.id, 'targetSets', '');
-                                } else {
-                                  const num = parseInt(text);
-                                  if (!isNaN(num) && num > 0) {
-                                    handleUpdateExercise(section.id, exercise.id, 'targetSets', num);
-                                  }
-                                }
-                              }}
-                              onBlur={() => {
-                                // Set default if empty on blur
-                                if (exercise.targetSets === '') {
-                                  handleUpdateExercise(section.id, exercise.id, 'targetSets', 3);
-                                }
-                              }}
-                              keyboardType="numeric"
-                              placeholder="3"
-                              placeholderTextColor={Tokens.text.disabled}
-                            />
-                          </View>
+                        {/* Prescription Summary */}
+                        <Card variant="elevated" style={styles.prescriptionSummary}>
+                          <Text style={styles.prescriptionText}>
+                            {rxSummary(exercise.prescription)}
+                          </Text>
+                        </Card>
 
-                          {/* Reps */}
-                          <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Reps</Text>
-                            <TextInput
-                              style={styles.textInput}
-                              value={exercise.targetReps}
-                              onChangeText={(text) =>
-                                handleUpdateExercise(
-                                  section.id,
-                                  exercise.id,
-                                  'targetReps',
-                                  text
-                                )
-                              }
-                              placeholder="10"
-                              placeholderTextColor={Tokens.text.disabled}
-                            />
-                          </View>
-
-                          {/* Weight */}
-                          <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Weight (kg)</Text>
-                            <TextInput
-                              style={styles.numberInput}
-                              value={
-                                exercise.targetWeight === ''
-                                  ? ''
-                                  : exercise.targetWeight
-                                    ? String(exercise.targetWeight)
-                                    : ''
-                              }
-                              onChangeText={(text) => {
-                                // Allow empty, partial decimals, or valid numbers
-                                if (text === '' || text === '.') {
-                                  handleUpdateExercise(section.id, exercise.id, 'targetWeight', '');
-                                } else {
-                                  const num = parseFloat(text);
-                                  if (!isNaN(num)) {
-                                    handleUpdateExercise(section.id, exercise.id, 'targetWeight', num);
-                                  }
-                                }
-                              }}
-                              onBlur={() => {
-                                // Set null if empty on blur
-                                if (exercise.targetWeight === '') {
-                                  handleUpdateExercise(section.id, exercise.id, 'targetWeight', null);
-                                }
-                              }}
-                              keyboardType="decimal-pad"
-                              placeholder="—"
-                              placeholderTextColor={Tokens.text.disabled}
-                            />
-                          </View>
-                        </View>
+                        {/* Edit Prescription Button */}
+                        <Button
+                          title="Edit Prescription"
+                          onPress={() => handleEditPrescription(section.id, exercise)}
+                          variant="ghost"
+                          style={styles.editPrescriptionButton}
+                        />
                       </View>
                     ))
                   )}
@@ -671,39 +621,18 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: Tokens.text.tertiary,
   },
-  exerciseInputs: {
-    flexDirection: 'row',
-    gap: Tokens.spacing.md,
+  prescriptionSummary: {
+    marginTop: Tokens.spacing.sm,
+    padding: Tokens.spacing.md,
+    backgroundColor: Tokens.bg.elevated2,
   },
-  inputGroup: {
-    flex: 1,
-  },
-  inputLabel: {
-    ...Typography.caption,
-    color: Tokens.text.tertiary,
-    marginBottom: 4,
-  },
-  numberInput: {
+  prescriptionText: {
     ...Typography.body,
-    backgroundColor: Tokens.bg.elevated3,
-    borderWidth: 1,
-    borderColor: Tokens.border.subtle,
-    borderRadius: Tokens.radius.sm,
-    paddingHorizontal: Tokens.spacing.md,
-    paddingVertical: Tokens.spacing.sm,
-    color: Tokens.text.primary,
-    textAlign: 'center',
+    fontFamily: 'monospace',
+    color: Tokens.accent.primary,
   },
-  textInput: {
-    ...Typography.body,
-    backgroundColor: Tokens.bg.elevated3,
-    borderWidth: 1,
-    borderColor: Tokens.border.subtle,
-    borderRadius: Tokens.radius.sm,
-    paddingHorizontal: Tokens.spacing.md,
-    paddingVertical: Tokens.spacing.sm,
-    color: Tokens.text.primary,
-    textAlign: 'center',
+  editPrescriptionButton: {
+    marginTop: Tokens.spacing.sm,
   },
 
   // Buttons

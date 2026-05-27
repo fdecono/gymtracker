@@ -5,6 +5,7 @@ current-phase: "Phase 1 — Mobile App (Expo/React Native)"
 last-updated: 2026-05-26
 pivot-date: 2026-05-08
 pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
+session: 3
 ---
 
 # Execution Plan
@@ -63,7 +64,7 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 |----|------|--------|-----------|------------|--------|
 | 1E.1 | **Exercise Library (CRUD + Search)** | done | 2026-05-26 | 1A.6 | 1E.2 |
 | 1E.2 | **Plan Builder (Manual + Picker)** | done | 2026-05-26 | 1E.1 | 1E.3 |
-| 1E.3 | **Prescription Editor (4 types)** | not-started | — | 1E.2 | 1E.4 |
+| 1E.3 | **Prescription Editor (4 types)** | done | 2026-05-26 | 1E.2 | 1E.4 |
 | 1E.4 | **Active Session (Type-aware loggers)** | not-started | — | 1E.3 | 1E.5 |
 | 1E.5 | **Session Summary + PR Detection** | not-started | — | 1E.4 | 1E.6 |
 | 1E.6 | **History (Sessions + PR highlight)** | not-started | — | 1E.5 | 1E.7 |
@@ -97,9 +98,9 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 ```
 1A.6 V2 Schema Migration ✓ DONE
  └─► 1E.1 Exercise Library ✓ DONE
-      └─► 1E.2 Plan Builder ✓ DONE (Basic)
-           └─► 1E.3 Prescription Editor [NEXT]
-                └─► 1E.4 Active Session (Type-aware)
+      └─► 1E.2 Plan Builder ✓ DONE
+           └─► 1E.3 Prescription Editor ✓ DONE
+                └─► 1E.4 Active Session (Type-aware) [NEXT]
                      └─► 1E.5 Session Summary + PRs
                           └─► 1E.6 History
                                └─► 1E.7 Progress + Records
@@ -107,15 +108,15 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
                                     └─► 1D.1 iOS build
 ```
 
-**Critical path**: 1E.3 → 1E.4 → 1E.5 → 1E.6 → 1E.7 → 1D.3 (TestFlight)
+**Critical path**: 1E.4 → 1E.5 → 1E.6 → 1E.7 → 1D.3 (TestFlight)
 
 ---
 
 ## Unblocked Now
-- **1E.3**: Prescription Editor (Exercise Library + Plan Builder complete)
+- **1E.4**: Active Session (Prescription Editor complete, all 4 types ready for logging)
 
 ## Blocked
-- **1E.4+**: Blocked by 1E.3 (Prescription Editor needed for type-aware logging)
+- **1E.5+**: Blocked by 1E.4 (Active Session needed for session data)
 - **1C.***: Blocked by 1E.7 (core v2 screens)
 - **1D.***: Blocked by 1E.7 (core v2 screens complete)
 
@@ -124,15 +125,15 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 ## Known Issues (Open)
 
 ### High Priority
-1. **Plan Builder lacks prescription types** - Currently hardcoded to "sets" type only; needs 4-type editor (EMOM, Duration, AMRAP)
+1. **No Active Session implementation** - Need type-aware loggers for all 4 prescription types
 2. **Seed data disabled** - Old v1 seed data conflicts with v2 schema; needs updating
 
 ### Medium Priority
 3. **No workout preview screen yet** - Need to implement v2 workout detail screen
-4. **Database migration incomplete** - Some operations still use legacy targetSets/targetReps fields
+4. **No edit existing plan functionality** - Can only create new plans, not edit saved ones
 
 ### Low Priority
-5. **Metro port mismatch** - Backend on 8081, Metro on 8083 (cosmetic, doesn't affect functionality)
+5. **Metro port mismatch** - Backend on 8081, Metro on 8084 (cosmetic, doesn't affect functionality)
 
 ## Known Issues (Resolved)
 1. ✅ Exercise creation failing - Fixed schema column mismatch (muscle_group → muscle, description → notes)
@@ -140,6 +141,7 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 3. ✅ Plan builder navigation loop - Fixed router.replace() → router.back() + param clearing
 4. ✅ Number input UX (can't clear field) - Fixed with empty string support + onBlur defaults
 5. ✅ Duplicate exercise ID constraint - Fixed ID generation with section/exercise indices
+6. ✅ Plan Builder lacks prescription types - Fixed with complete 4-type prescription editor
 
 ---
 
@@ -156,9 +158,9 @@ pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
 **Implementation approach**:
 - ✅ Migrated database schema to v2 (added prescription columns, session tables)
 - ✅ Built Exercise Library (create, edit, search by muscle group)
-- ✅ Built basic Plan Builder (manual only, sections + exercises)
-- ⏳ Need to build Prescription Editor for 4 types
-- ⏳ Need to update Active Session for type-aware logging
+- ✅ Built Plan Builder (manual only, sections + exercises)
+- ✅ Built Prescription Editor for 4 types (sets, emom, duration, amrap)
+- ⏳ Need to build Active Session for type-aware logging
 
 **Trade-offs accepted**:
 - ❌ Discarded v1 screens (Upload, Workout Preview, Active Workout)
