@@ -6,11 +6,12 @@ import {
   StyleSheet,
   TouchableOpacity,
   SafeAreaView,
+  Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Plan } from '@/lib/database';
-import { getPlans } from '@/lib/database-operations';
+import { getPlans, deletePlan, setActivePlan, savePlan } from '@/lib/database-operations';
 import { seedDatabase } from '@/lib/seed-data';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -108,6 +109,76 @@ export default function WorkoutsScreen() {
     return `${daysSinceCreated}d ago`;
   };
 
+  // Plan management handlers
+  const handleEditPlan = (plan: Plan) => {
+    router.push(`/plan-builder?planId=${plan.id}&planData=${encodeURIComponent(JSON.stringify(plan))}`);
+  };
+
+  const handleDeletePlan = (plan: Plan) => {
+    Alert.alert(
+      'Delete Plan',
+      `Are you sure you want to delete "${plan.name}"? This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            try {
+              deletePlan(plan.id);
+              console.log('🗑️ Plan deleted:', plan.name);
+              loadPlans(); // Refresh list
+            } catch (error) {
+              console.error('Failed to delete plan:', error);
+              Alert.alert('Error', 'Failed to delete plan');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleDuplicatePlan = (plan: Plan) => {
+    try {
+      const duplicatedPlan: Plan = {
+        ...plan,
+        id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+        name: `${plan.name} (Copy)`,
+        isActive: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        sections: plan.sections.map((section, sIdx) => ({
+          ...section,
+          id: `section-${Date.now()}-${sIdx}`,
+          planId: '',
+          exercises: section.exercises.map((ex, exIdx) => ({
+            ...ex,
+            id: `ex-${Date.now()}-${sIdx}-${exIdx}`,
+            sectionId: '',
+          })),
+        })),
+      };
+
+      savePlan(duplicatedPlan);
+      console.log('📋 Plan duplicated:', duplicatedPlan.name);
+      loadPlans(); // Refresh list
+    } catch (error) {
+      console.error('Failed to duplicate plan:', error);
+      Alert.alert('Error', 'Failed to duplicate plan');
+    }
+  };
+
+  const handleSetActivePlan = (plan: Plan) => {
+    try {
+      setActivePlan('demo-user', plan.id);
+      console.log('⭐ Active plan set:', plan.name);
+      loadPlans(); // Refresh list
+    } catch (error) {
+      console.error('Failed to set active plan:', error);
+      Alert.alert('Error', 'Failed to set active plan');
+    }
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -149,7 +220,11 @@ export default function WorkoutsScreen() {
                 />
                 <Button
                   title="Preview"
-                  onPress={() => console.log('Preview')}
+                  onPress={() =>
+                    router.push(
+                      `/plan-preview?planId=${todaysPlan.id}&planData=${encodeURIComponent(JSON.stringify(todaysPlan))}`
+                    )
+                  }
                   variant="secondary"
                   style={{ minWidth: 100 }}
                 />
@@ -200,6 +275,36 @@ export default function WorkoutsScreen() {
                       name={section.name}
                     />
                   ))}
+                </View>
+
+                {/* Action Buttons */}
+                <View style={styles.planActions}>
+                  <TouchableOpacity
+                    style={styles.actionButton}
+                    onPress={() => handleEditPlan(plan)}
+                  >
+                    <Text style={styles.actionButtonText}>Edit</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.actionButton}
+                    onPress={() => handleDuplicatePlan(plan)}
+                  >
+                    <Text style={styles.actionButtonText}>Duplicate</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.actionButton}
+                    onPress={() => handleSetActivePlan(plan)}
+                  >
+                    <Text style={styles.actionButtonText}>Set Active</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.actionButton, styles.actionButtonDanger]}
+                    onPress={() => handleDeletePlan(plan)}
+                  >
+                    <Text style={[styles.actionButtonText, styles.actionButtonTextDanger]}>
+                      Delete
+                    </Text>
+                  </TouchableOpacity>
                 </View>
 
                 {/* Start Button */}
@@ -340,5 +445,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Tokens.spacing.sm,
+    marginBottom: Tokens.spacing.md,
+  },
+
+  // Action Buttons
+  planActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Tokens.spacing.sm,
+    marginTop: Tokens.spacing.md,
+  },
+  actionButton: {
+    paddingVertical: Tokens.spacing.sm,
+    paddingHorizontal: Tokens.spacing.md,
+    borderRadius: 8,
+    backgroundColor: Tokens.bg.elevated2,
+    borderWidth: 1,
+    borderColor: Tokens.border.subtle,
+  },
+  actionButtonDanger: {
+    borderColor: Tokens.status.error,
+  },
+  actionButtonText: {
+    fontSize: Tokens.fontSize.bodySmall,
+    fontWeight: Tokens.fontWeight.medium,
+    color: Tokens.text.secondary,
+  },
+  actionButtonTextDanger: {
+    color: Tokens.status.error,
   },
 });

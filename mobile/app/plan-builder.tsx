@@ -50,6 +50,8 @@ export default function PlanBuilderScreen() {
     sectionId?: string;
     prescriptionData?: string;
     exerciseId?: string;
+    planId?: string;
+    planData?: string;
   }>();
 
   const [planName, setPlanName] = useState('');
@@ -57,9 +59,47 @@ export default function PlanBuilderScreen() {
   const [expandedSectionKindId, setExpandedSectionKindId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
 
   // Track processed exercises to avoid duplicates
   const processedExerciseRef = useRef<string | null>(null);
+  const hasLoadedPlanRef = useRef(false);
+
+  // Load existing plan data when in edit mode
+  useEffect(() => {
+    if (params.planData && params.planId && !hasLoadedPlanRef.current) {
+      hasLoadedPlanRef.current = true;
+      try {
+        const plan: Plan = JSON.parse(params.planData);
+
+        // Convert Plan sections to BuilderSections
+        const builderSections: BuilderSection[] = plan.sections.map((section) => ({
+          id: section.id,
+          name: section.name,
+          kind: section.kind,
+          orderIndex: section.orderIndex,
+          exercises: section.exercises.map((ex) => ({
+            id: ex.id,
+            exerciseId: ex.exerciseId,
+            exerciseName: ex.exerciseName,
+            orderIndex: ex.orderIndex,
+            prescription: ex.rx,
+          })),
+        }));
+
+        setPlanName(plan.name);
+        setSections(builderSections);
+        setIsEditMode(true);
+        setEditingPlanId(params.planId);
+
+        console.log('📝 Loaded plan for editing:', plan.name);
+      } catch (error) {
+        console.error('Failed to parse plan data:', error);
+        Alert.alert('Error', 'Failed to load plan data');
+      }
+    }
+  }, [params.planData, params.planId]);
 
   // Listen for exercise selection from exercise-picker
   useEffect(() => {
@@ -238,15 +278,22 @@ export default function PlanBuilderScreen() {
   };
 
   const convertToPlan = (): Plan => {
-    const planId = `plan-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    const planId = isEditMode && editingPlanId
+      ? editingPlanId
+      : `plan-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const now = Date.now();
 
     const planSections: Section[] = sections.map((section, sectionIdx) => {
-      const sectionId = `section-${now}-${sectionIdx}`;
+      // In edit mode, preserve existing section IDs; otherwise generate new ones
+      const sectionId = section.id.startsWith('temp-')
+        ? `section-${now}-${sectionIdx}`
+        : section.id;
 
       const sectionExercises: PlanExercise[] = section.exercises.map((ex, exIdx) => ({
-        // Make ID truly unique by including section and exercise indices
-        id: `ex-${now}-s${sectionIdx}-e${exIdx}-${Math.random().toString(36).slice(2, 5)}`,
+        // In edit mode, preserve existing exercise IDs; otherwise generate new ones
+        id: ex.id.startsWith('temp-')
+          ? `ex-${now}-s${sectionIdx}-e${exIdx}-${Math.random().toString(36).slice(2, 5)}`
+          : ex.id,
         sectionId,
         exerciseId: ex.exerciseId,
         exerciseName: ex.exerciseName,
@@ -323,7 +370,7 @@ export default function PlanBuilderScreen() {
             <TouchableOpacity onPress={handleCancel}>
               <Text style={styles.cancelButton}>Cancel</Text>
             </TouchableOpacity>
-            <Text style={Typography.h2}>New Plan</Text>
+            <Text style={Typography.h2}>{isEditMode ? 'Edit Plan' : 'New Plan'}</Text>
             <View style={{ width: 60 }} />
           </View>
 
@@ -475,7 +522,7 @@ export default function PlanBuilderScreen() {
 
           {/* Save Button */}
           <Button
-            title="Save Plan"
+            title={isEditMode ? 'Update Plan' : 'Save Plan'}
             onPress={handleSave}
             variant="primary"
             loading={loading}

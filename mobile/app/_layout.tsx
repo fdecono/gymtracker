@@ -71,6 +71,10 @@ function RootLayoutNav() {
           options={{ presentation: 'modal', title: 'New Plan' }}
         />
         <Stack.Screen
+          name="plan-preview"
+          options={{ presentation: 'modal', title: 'Plan Preview' }}
+        />
+        <Stack.Screen
           name="prescription-editor"
           options={{ presentation: 'modal', title: 'Configure Exercise' }}
         />
