@@ -2,10 +2,10 @@
 title: Execution Plan
 type: execution-plan
 current-phase: "Phase 1 — Mobile App (Expo/React Native)"
-last-updated: 2026-05-26
+last-updated: 2026-05-27
 pivot-date: 2026-05-08
 pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
-session: 3
+session: 4
 ---
 
 # Execution Plan
@@ -65,10 +65,10 @@ session: 3
 | 1E.1 | **Exercise Library (CRUD + Search)** | done | 2026-05-26 | 1A.6 | 1E.2 |
 | 1E.2 | **Plan Builder (Manual + Picker)** | done | 2026-05-26 | 1E.1 | 1E.3 |
 | 1E.3 | **Prescription Editor (4 types)** | done | 2026-05-26 | 1E.2 | 1E.4 |
-| 1E.4 | **Active Session (Type-aware loggers)** | not-started | — | 1E.3 | 1E.5 |
-| 1E.5 | **Session Summary + PR Detection** | not-started | — | 1E.4 | 1E.6 |
-| 1E.6 | **History (Sessions + PR highlight)** | not-started | — | 1E.5 | 1E.7 |
-| 1E.7 | **Progress + Records Screen** | not-started | — | 1E.6 | 1C.* |
+| 1E.4 | **Active Session (Type-aware loggers)** | done | 2026-05-27 | 1E.3 | 1E.5 |
+| 1E.5 | **Session Summary + PR Detection** | done | 2026-05-27 | 1E.4 | 1E.6 |
+| 1E.6 | **History (Sessions + PR highlight)** | done | 2026-05-27 | 1E.5 | 1E.7 |
+| 1E.7 | **Progress + Records Screen** | done | 2026-05-27 | 1E.6 | 1C.* |
 
 ### 1C. Advanced Features
 
@@ -100,48 +100,52 @@ session: 3
  └─► 1E.1 Exercise Library ✓ DONE
       └─► 1E.2 Plan Builder ✓ DONE
            └─► 1E.3 Prescription Editor ✓ DONE
-                └─► 1E.4 Active Session (Type-aware) [NEXT]
-                     └─► 1E.5 Session Summary + PRs
-                          └─► 1E.6 History
-                               └─► 1E.7 Progress + Records
-                                    ├─► 1C.* Advanced features
+                └─► 1E.4 Active Session (Type-aware) ✓ DONE
+                     └─► 1E.5 Session Summary + PRs ✓ DONE
+                          └─► 1E.6 History ✓ DONE
+                               └─► 1E.7 Progress + Records ✓ DONE
+                                    ├─► 1C.* Advanced features [NEXT]
                                     └─► 1D.1 iOS build
 ```
 
-**Critical path**: 1E.4 → 1E.5 → 1E.6 → 1E.7 → 1D.3 (TestFlight)
+**Critical path**: 1C.* Polish → 1D.3 (TestFlight)
 
 ---
 
 ## Unblocked Now
-- **1E.4**: Active Session (Prescription Editor complete, all 4 types ready for logging)
+- **1C.***: Advanced Features (all core screens complete)
+- **1D.1**: iOS Build (MVP feature-complete)
+- **Plan Management**: Edit/delete/duplicate plans (user requested)
 
 ## Blocked
-- **1E.5+**: Blocked by 1E.4 (Active Session needed for session data)
-- **1C.***: Blocked by 1E.7 (core v2 screens)
-- **1D.***: Blocked by 1E.7 (core v2 screens complete)
+- None - MVP v2 complete!
 
 ---
 
 ## Known Issues (Open)
 
 ### High Priority
-1. **No Active Session implementation** - Need type-aware loggers for all 4 prescription types
-2. **Seed data disabled** - Old v1 seed data conflicts with v2 schema; needs updating
+1. **No edit existing plan functionality** - Can only create new plans, not edit/delete/duplicate them
 
 ### Medium Priority
-3. **No workout preview screen yet** - Need to implement v2 workout detail screen
-4. **No edit existing plan functionality** - Can only create new plans, not edit saved ones
+2. **Seed data disabled** - Old v1 seed data conflicts with v2 schema; needs updating
+3. **No workout preview screen yet** - Can view in Progress → exercise detail, but no plan preview modal
 
 ### Low Priority
-5. **Metro port mismatch** - Backend on 8081, Metro on 8084 (cosmetic, doesn't affect functionality)
+4. **Metro port mismatch** - Backend on 8081, Metro on 8084 (cosmetic, doesn't affect functionality)
+5. **No emoji support** - App renders emoji as '[?]' - all emojis removed per user request
 
 ## Known Issues (Resolved)
 1. ✅ Exercise creation failing - Fixed schema column mismatch (muscle_group → muscle, description → notes)
 2. ✅ Exercise not appearing after creation - Fixed useFocusEffect refresh
 3. ✅ Plan builder navigation loop - Fixed router.replace() → router.back() + param clearing
-4. ✅ Number input UX (can't clear field) - Fixed with empty string support + onBlur defaults
+4. ✅ Number input UX (can't clear field) - Fixed with empty string support + onBlur defaults + selectTextOnFocus
 5. ✅ Duplicate exercise ID constraint - Fixed ID generation with section/exercise indices
 6. ✅ Plan Builder lacks prescription types - Fixed with complete 4-type prescription editor
+7. ✅ Touch events blocked by absolute containers - Fixed with pointerEvents: 'box-none'
+8. ✅ Session save failing (schema mismatch) - Fixed rx_data JSON storage + row_index column
+9. ✅ Session summary grid layout broken - Fixed calc() to dynamic width calculation
+10. ✅ Emoji rendering as '[?]' - All emojis removed, replaced with text/visual indicators
 
 ---
 

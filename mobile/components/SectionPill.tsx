@@ -12,19 +12,8 @@ export interface SectionPillProps {
 }
 
 /**
- * Section emoji mapping (from design spec)
- * Used in coach messages and mirrored in UI
- */
-const SECTION_EMOJI: Record<SectionKind, string> = {
-  warmup: '🔥',
-  power: '⚡',
-  main: '🏋️',
-  aux: '➕',
-};
-
-/**
  * SectionPill Component
- * Small pill badge showing section emoji + name
+ * Small pill badge showing section name
  * Used in workout cards on Home screen
  *
  * Design spec: #2C2C2E bg, 999 radius, 11px text
@@ -36,12 +25,10 @@ const SECTION_EMOJI: Record<SectionKind, string> = {
  * ```
  */
 export function SectionPill({ kind, name }: SectionPillProps) {
-  const emoji = SECTION_EMOJI[kind];
-
   return (
     <View style={styles.container}>
       <Text style={styles.text}>
-        {emoji} {name}
+        {name}
       </Text>
     </View>
   );

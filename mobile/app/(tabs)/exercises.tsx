@@ -11,9 +11,10 @@ import {
 import { useRouter, useFocusEffect } from 'expo-router';
 import { getExercises, searchExercises } from '@/lib/database-operations';
 import { Exercise } from '@/lib/database';
-import { MUSCLE_GROUPS, MUSCLE_GROUP_EMOJI, MuscleGroup } from '@/constants/MuscleGroups';
+import { MUSCLE_GROUPS, MuscleGroup } from '@/constants/MuscleGroups';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
+import { FAB } from '@/components/FAB';
 import { Tokens } from '@/constants/Tokens';
 import { Typography } from '@/constants/Typography';
 
@@ -88,7 +89,7 @@ export default function ExercisesScreen() {
       <View style={styles.exerciseMeta}>
         <View style={styles.muscleBadge}>
           <Text style={styles.muscleBadgeText}>
-            {MUSCLE_GROUP_EMOJI[exercise.muscle as MuscleGroup]} {exercise.muscle}
+            {exercise.muscle}
           </Text>
         </View>
         <Text style={styles.equipment}>• {exercise.equipment}</Text>
@@ -105,7 +106,7 @@ export default function ExercisesScreen() {
   const renderSectionHeader = ({ section }: { section: { title: string } }) => (
     <View style={styles.sectionHeader}>
       <Text style={styles.sectionHeaderText}>
-        {MUSCLE_GROUP_EMOJI[section.title as MuscleGroup]} {section.title}
+        {section.title}
       </Text>
     </View>
   );
@@ -162,16 +163,10 @@ export default function ExercisesScreen() {
             </Card>
           }
         />
-
-        {/* Floating Add Button */}
-        <TouchableOpacity
-          style={styles.floatingButton}
-          onPress={handleAddExercise}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.floatingButtonText}>+ Add Exercise</Text>
-        </TouchableOpacity>
       </View>
+
+      {/* FAB for creating new exercises */}
+      <FAB icon="+" onPress={handleAddExercise} />
     </SafeAreaView>
   );
 }
@@ -261,21 +256,5 @@ const styles = StyleSheet.create({
   // Empty State
   emptyCard: {
     marginTop: Tokens.spacing.xl,
-  },
-
-  // Floating Button
-  floatingButton: {
-    position: 'absolute',
-    bottom: Tokens.layout.safeBottom + Tokens.layout.bottomNavHeight + 16,
-    right: 16,
-    backgroundColor: Tokens.accent.primary,
-    borderRadius: Tokens.radius.pill,
-    paddingHorizontal: Tokens.spacing.xl,
-    paddingVertical: Tokens.spacing.md,
-    ...Tokens.shadow.modal,
-  },
-  floatingButtonText: {
-    ...Typography.button,
-    color: Tokens.text.primary,
   },
 });

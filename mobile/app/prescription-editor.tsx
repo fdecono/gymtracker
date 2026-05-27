@@ -29,10 +29,10 @@ interface PrescriptionTypeOption {
 }
 
 const PRESCRIPTION_TYPES: PrescriptionTypeOption[] = [
-  { type: 'sets', icon: '🏋️', label: 'Sets × Reps' },
-  { type: 'emom', icon: '⏱️', label: 'Interval' },
-  { type: 'duration', icon: '⏳', label: 'Duration' },
-  { type: 'amrap', icon: '🔥', label: 'AMRAP' },
+  { type: 'sets', icon: '', label: 'Sets × Reps' },
+  { type: 'emom', icon: '', label: 'Interval' },
+  { type: 'duration', icon: '', label: 'Duration' },
+  { type: 'amrap', icon: '', label: 'AMRAP' },
 ];
 
 export default function PrescriptionEditorScreen() {
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
     width: 27,
     height: 27,
     borderRadius: 14,
-    backgroundColor: Tokens.text.inverse,
+    backgroundColor: '#FFFFFF',
   },
   toggleHint: {
     ...Typography.caption,

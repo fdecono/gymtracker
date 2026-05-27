@@ -10,7 +10,7 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { getExercises, searchExercises } from '@/lib/database-operations';
 import { Exercise } from '@/lib/database';
-import { MUSCLE_GROUPS, MUSCLE_GROUP_EMOJI, MuscleGroup } from '@/constants/MuscleGroups';
+import { MUSCLE_GROUPS, MuscleGroup } from '@/constants/MuscleGroups';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
@@ -89,7 +89,7 @@ export default function ExercisePickerScreen() {
       <View style={styles.exerciseMeta}>
         <View style={styles.muscleBadge}>
           <Text style={styles.muscleBadgeText}>
-            {MUSCLE_GROUP_EMOJI[exercise.muscle as MuscleGroup]} {exercise.muscle}
+            {exercise.muscle}
           </Text>
         </View>
         <Text style={styles.equipment}>• {exercise.equipment}</Text>
@@ -100,7 +100,7 @@ export default function ExercisePickerScreen() {
   const renderSectionHeader = ({ section }: { section: { title: string } }) => (
     <View style={styles.sectionHeader}>
       <Text style={styles.sectionHeaderText}>
-        {MUSCLE_GROUP_EMOJI[section.title as MuscleGroup]} {section.title}
+        {section.title}
       </Text>
     </View>
   );
@@ -242,5 +242,6 @@ const styles = StyleSheet.create({
     paddingTop: Tokens.spacing.lg,
     borderTopWidth: 1,
     borderTopColor: Tokens.border.separator,
+    pointerEvents: 'box-none', // Allow touches to pass through to children
   },
 });

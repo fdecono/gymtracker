@@ -9,6 +9,9 @@ import {
   ExerciseLibraryItem,
   Exercise,
   Prescription,
+  Session,
+  SessionExercise,
+  SetRow,
   boolToInt,
   intToBool,
   rxSummary,
@@ -633,4 +636,445 @@ export function checkExerciseNameExists(
   const result = db.getFirstSync<{ count: number }>(query, params);
 
   return (result?.count ?? 0) > 0;
+}
+
+// ==================== SESSIONS ====================
+
+/**
+ * Save a completed session to database
+ */
+export function saveSession(session: Session): void {
+  const db = getDatabase();
+
+  db.runSync(
+    `INSERT OR REPLACE INTO sessions
+     (id, workout_id, user_id, started_at, finished_at, date, duration_min, volume, pr_ex_ids, notes, synced)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      session.id,
+      session.workoutId,
+      session.userId,
+      session.startedAt,
+      session.finishedAt || null,
+      session.date,
+      session.durationMin || null,
+      session.volume || null,
+      session.prExIds ? JSON.stringify(session.prExIds) : null,
+      session.notes || null,
+      boolToInt(session.synced),
+    ]
+  );
+
+  // Save session exercises
+  session.exercises.forEach((exercise: SessionExercise) => {
+    db.runSync(
+      `INSERT OR REPLACE INTO session_exercises
+       (id, session_id, item_id, exercise_id, exercise_name, order_index, rx_type, rx_data)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        exercise.id,
+        exercise.sessionId,
+        exercise.itemId,
+        exercise.exerciseId,
+        exercise.exerciseName,
+        exercise.orderIndex,
+        exercise.rx.type,
+        JSON.stringify(exercise.rx),
+      ]
+    );
+
+    // Save set rows
+    exercise.rows.forEach((row: SetRow) => {
+      db.runSync(
+        `INSERT OR REPLACE INTO set_rows
+         (id, session_exercise_id, row_index, weight, reps, sec, done)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          row.id,
+          exercise.id,
+          row.i,
+          row.weight,
+          row.reps,
+          row.sec || null,
+          boolToInt(row.done),
+        ]
+      );
+    });
+  });
+}
+
+/**
+ * Get all sessions for a user
+ */
+export function getSessions(userId: string): Session[] {
+  const db = getDatabase();
+
+  const sessions = db.getAllSync<any>(
+    'SELECT * FROM sessions WHERE user_id = ? ORDER BY started_at DESC',
+    [userId]
+  );
+
+  return sessions.map((sessionRow) => {
+    const exercises = db.getAllSync<any>(
+      'SELECT * FROM session_exercises WHERE session_id = ? ORDER BY order_index ASC',
+      [sessionRow.id]
+    );
+
+    return {
+      id: sessionRow.id,
+      workoutId: sessionRow.workout_id,
+      userId: sessionRow.user_id,
+      startedAt: sessionRow.started_at,
+      finishedAt: sessionRow.finished_at,
+      date: sessionRow.date,
+      durationMin: sessionRow.duration_min,
+      volume: sessionRow.volume,
+      prExIds: sessionRow.pr_ex_ids ? JSON.parse(sessionRow.pr_ex_ids) : undefined,
+      notes: sessionRow.notes,
+      synced: intToBool(sessionRow.synced),
+      exercises: exercises.map((exRow) => {
+        const rows = db.getAllSync<any>(
+          'SELECT * FROM set_rows WHERE session_exercise_id = ? ORDER BY row_index ASC',
+          [exRow.id]
+        );
+
+        // Parse prescription from JSON
+        const rx: Prescription = JSON.parse(exRow.rx_data);
+
+        return {
+          id: exRow.id,
+          sessionId: exRow.session_id,
+          itemId: exRow.item_id,
+          exerciseId: exRow.exercise_id,
+          exerciseName: exRow.exercise_name,
+          orderIndex: exRow.order_index,
+          rx,
+          rows: rows.map((rowData) => ({
+            id: rowData.id,
+            sessionExerciseId: rowData.session_exercise_id,
+            i: rowData.row_index,
+            weight: rowData.weight,
+            reps: rowData.reps,
+            sec: rowData.sec,
+            done: intToBool(rowData.done),
+          })),
+        };
+      }),
+    };
+  });
+}
+
+/**
+ * Compute session metrics (volume, duration, PRs)
+ */
+export function computeSessionMetrics(session: Session): {
+  durationMin: number;
+  volume: number;
+  totalSets: number;
+  prCount: number;
+} {
+  // Duration in minutes
+  const durationMs = (session.finishedAt || Date.now()) - session.startedAt;
+  const durationMin = Math.round(durationMs / 1000 / 60);
+
+  // Volume = Σ(weight × reps) for all completed rows
+  let volume = 0;
+  let totalSets = 0;
+
+  session.exercises.forEach((exercise) => {
+    exercise.rows.forEach((row) => {
+      if (row.done) {
+        volume += row.weight * row.reps;
+        totalSets++;
+      }
+    });
+  });
+
+  // PR detection (simplified for MVP - just check if any new PRs)
+  const prCount = 0; // TODO: Implement proper PR detection
+
+  return {
+    durationMin,
+    volume: Math.round(volume),
+    totalSets,
+    prCount,
+  };
+}
+
+/**
+ * Detect PRs in a session (simplified MVP version)
+ * Returns array of exercise IDs that set new PRs
+ */
+export function detectSessionPRs(session: Session, userId: string): string[] {
+  const prExercises: string[] = [];
+
+  // Get all previous sessions for comparison
+  const previousSessions = getSessions(userId).filter((s) => s.id !== session.id);
+
+  session.exercises.forEach((exercise) => {
+    // Find best previous performance for this exercise
+    let bestPrevious = 0;
+
+    previousSessions.forEach((prevSession) => {
+      const prevExercise = prevSession.exercises.find(
+        (ex) => ex.exerciseId === exercise.exerciseId
+      );
+
+      if (prevExercise) {
+        // Calculate max weight or total reps depending on type
+        prevExercise.rows.forEach((row) => {
+          if (row.done) {
+            if (exercise.rx.type === 'sets' || exercise.rx.type === 'duration') {
+              // For weighted exercises, compare max weight
+              bestPrevious = Math.max(bestPrevious, row.weight);
+            } else {
+              // For EMOM/AMRAP, compare total reps
+              bestPrevious = Math.max(bestPrevious, row.reps);
+            }
+          }
+        });
+      }
+    });
+
+    // Check if current session beats previous best
+    let currentBest = 0;
+    exercise.rows.forEach((row) => {
+      if (row.done) {
+        if (exercise.rx.type === 'sets' || exercise.rx.type === 'duration') {
+          currentBest = Math.max(currentBest, row.weight);
+        } else {
+          currentBest = Math.max(currentBest, row.reps);
+        }
+      }
+    });
+
+    if (currentBest > bestPrevious && bestPrevious > 0) {
+      prExercises.push(exercise.exerciseId);
+    }
+  });
+
+  return prExercises;
+}
+
+// ==================== PROGRESS & ANALYTICS ====================
+
+/**
+ * Calculate estimated 1RM using Epley formula
+ * e1RM = weight × (1 + reps/30)
+ */
+export function calculateE1RM(weight: number, reps: number): number {
+  if (reps === 1) return weight;
+  return Math.round(weight * (1 + reps / 30));
+}
+
+/**
+ * Get weekly volume data for chart (last N weeks)
+ */
+export function getWeeklyVolume(
+  userId: string,
+  weeks: number = 8
+): Array<{ week: string; volume: number; weekStart: number }> {
+  const sessions = getSessions(userId);
+  const now = Date.now();
+  const weekMs = 7 * 24 * 60 * 60 * 1000;
+
+  // Create week buckets
+  const weekBuckets: Array<{ week: string; volume: number; weekStart: number }> = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    const weekStart = now - i * weekMs;
+    const weekEnd = weekStart + weekMs;
+    const weekLabel = `W${weeks - i}`;
+
+    const weekSessions = sessions.filter(
+      (s) => s.startedAt >= weekStart && s.startedAt < weekEnd
+    );
+
+    const totalVolume = weekSessions.reduce((sum, session) => {
+      return sum + (session.volume || 0);
+    }, 0);
+
+    weekBuckets.push({
+      week: weekLabel,
+      volume: totalVolume,
+      weekStart,
+    });
+  }
+
+  return weekBuckets;
+}
+
+/**
+ * Get exercise history with e1RM calculations
+ */
+export function getExerciseHistory(
+  userId: string,
+  exerciseId: string
+): Array<{
+  sessionId: string;
+  date: string;
+  timestamp: number;
+  sets: Array<{ weight: number; reps: number; e1rm: number }>;
+}> {
+  const sessions = getSessions(userId);
+  const history: Array<{
+    sessionId: string;
+    date: string;
+    timestamp: number;
+    sets: Array<{ weight: number; reps: number; e1rm: number }>;
+  }> = [];
+
+  sessions.forEach((session) => {
+    const exercise = session.exercises.find((ex) => ex.exerciseId === exerciseId);
+    if (exercise) {
+      const sets = exercise.rows
+        .filter((row) => row.done)
+        .map((row) => ({
+          weight: row.weight,
+          reps: row.reps,
+          e1rm: calculateE1RM(row.weight, row.reps),
+        }));
+
+      if (sets.length > 0) {
+        history.push({
+          sessionId: session.id,
+          date: session.date,
+          timestamp: session.startedAt,
+          sets,
+        });
+      }
+    }
+  });
+
+  return history.sort((a, b) => a.timestamp - b.timestamp);
+}
+
+/**
+ * Get personal records for all exercises or specific exercise
+ * Returns best performances by rep range (1RM, 3RM, 5RM, etc.)
+ */
+export function getPersonalRecords(
+  userId: string,
+  exerciseId?: string
+): Array<{
+  exerciseId: string;
+  exerciseName: string;
+  records: Array<{
+    repRange: string; // '1RM', '3RM', '5RM', 'Volume'
+    value: number;
+    sessionId: string;
+    date: string;
+  }>;
+}> {
+  const db = getDatabase();
+  const sessions = getSessions(userId);
+
+  // Track best by exercise and rep range
+  const prMap = new Map<
+    string,
+    {
+      exerciseName: string;
+      records: Map<
+        string,
+        { value: number; sessionId: string; date: string }
+      >;
+    }
+  >();
+
+  sessions.forEach((session) => {
+    session.exercises.forEach((exercise) => {
+      if (exerciseId && exercise.exerciseId !== exerciseId) return;
+
+      if (!prMap.has(exercise.exerciseId)) {
+        prMap.set(exercise.exerciseId, {
+          exerciseName: exercise.exerciseName,
+          records: new Map(),
+        });
+      }
+
+      const exData = prMap.get(exercise.exerciseId)!;
+
+      exercise.rows.forEach((row) => {
+        if (!row.done) return;
+
+        // Calculate e1RM for this set
+        const e1rm = calculateE1RM(row.weight, row.reps);
+
+        // Determine rep range
+        let repRange: string;
+        if (row.reps === 1) repRange = '1RM';
+        else if (row.reps >= 2 && row.reps <= 3) repRange = '3RM';
+        else if (row.reps >= 4 && row.reps <= 5) repRange = '5RM';
+        else if (row.reps >= 6 && row.reps <= 8) repRange = '8RM';
+        else repRange = '10RM+';
+
+        // Update if this is a new PR
+        const current = exData.records.get(repRange);
+        if (!current || e1rm > current.value) {
+          exData.records.set(repRange, {
+            value: e1rm,
+            sessionId: session.id,
+            date: session.date,
+          });
+        }
+      });
+
+      // Track volume PR (total weight × reps in one session)
+      const sessionVolume = exercise.rows
+        .filter((r) => r.done)
+        .reduce((sum, r) => sum + r.weight * r.reps, 0);
+
+      const volumePR = exData.records.get('Volume');
+      if (!volumePR || sessionVolume > volumePR.value) {
+        exData.records.set('Volume', {
+          value: sessionVolume,
+          sessionId: session.id,
+          date: session.date,
+        });
+      }
+    });
+  });
+
+  // Convert map to array
+  const result: Array<{
+    exerciseId: string;
+    exerciseName: string;
+    records: Array<{
+      repRange: string;
+      value: number;
+      sessionId: string;
+      date: string;
+    }>;
+  }> = [];
+
+  prMap.forEach((data, exId) => {
+    const records: Array<{
+      repRange: string;
+      value: number;
+      sessionId: string;
+      date: string;
+    }> = [];
+
+    data.records.forEach((record, repRange) => {
+      records.push({
+        repRange,
+        value: record.value,
+        sessionId: record.sessionId,
+        date: record.date,
+      });
+    });
+
+    // Sort by rep range order
+    const rangeOrder = ['1RM', '3RM', '5RM', '8RM', '10RM+', 'Volume'];
+    records.sort((a, b) => {
+      return rangeOrder.indexOf(a.repRange) - rangeOrder.indexOf(b.repRange);
+    });
+
+    result.push({
+      exerciseId: exId,
+      exerciseName: data.exerciseName,
+      records,
+    });
+  });
+
+  return result;
 }

@@ -74,6 +74,22 @@ function RootLayoutNav() {
           name="prescription-editor"
           options={{ presentation: 'modal', title: 'Configure Exercise' }}
         />
+        <Stack.Screen
+          name="active-session"
+          options={{ presentation: 'fullScreenModal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="session-summary"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="session-detail"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="exercise-detail"
+          options={{ presentation: 'modal', headerShown: false }}
+        />
       </Stack>
     </ThemeProvider>
   );

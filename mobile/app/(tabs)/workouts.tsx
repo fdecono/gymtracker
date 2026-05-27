@@ -15,6 +15,7 @@ import { seedDatabase } from '@/lib/seed-data';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { SectionPill } from '@/components/SectionPill';
+import { FAB } from '@/components/FAB';
 import { Tokens } from '@/constants/Tokens';
 import { Typography } from '@/constants/Typography';
 
@@ -83,7 +84,7 @@ export default function WorkoutsScreen() {
         sum +
         section.exercises.reduce((s, ex) => {
           // Legacy support for targetSets (v1)
-          if ('targetSets' in ex && ex.targetSets) {
+          if ('targetSets' in ex && typeof ex.targetSets === 'number') {
             return s + ex.targetSets;
           }
           // V2: use prescription
@@ -138,7 +139,11 @@ export default function WorkoutsScreen() {
               <View style={styles.todayActions}>
                 <Button
                   title="Start workout"
-                  onPress={() => console.log('Start workout')}
+                  onPress={() =>
+                    router.push(
+                      `/active-session?planId=${todaysPlan.id}&planData=${encodeURIComponent(JSON.stringify(todaysPlan))}`
+                    )
+                  }
                   variant="primary"
                   style={{ flex: 1 }}
                 />
@@ -157,12 +162,6 @@ export default function WorkoutsScreen() {
             <Text style={styles.savedHeaderText}>
               Saved plans · {savedPlans.length}
             </Text>
-            <TouchableOpacity
-              style={styles.addPill}
-              onPress={() => router.push('/plan-builder')}
-            >
-              <Text style={styles.addPillText}>+ Add</Text>
-            </TouchableOpacity>
           </View>
 
           {/* Saved Plans List */}
@@ -174,7 +173,6 @@ export default function WorkoutsScreen() {
               <Card
                 key={plan.id}
                 variant="default"
-                onPress={() => console.log('Navigate to plan', plan.id)}
                 style={styles.planCard}
               >
                 {/* Eyebrow: Day + Last Done */}
@@ -203,6 +201,18 @@ export default function WorkoutsScreen() {
                     />
                   ))}
                 </View>
+
+                {/* Start Button */}
+                <Button
+                  title="Start Workout"
+                  onPress={() =>
+                    router.push(
+                      `/active-session?planId=${plan.id}&planData=${encodeURIComponent(JSON.stringify(plan))}`
+                    )
+                  }
+                  variant="primary"
+                  style={{ marginTop: Tokens.spacing.md }}
+                />
               </Card>
             );
           })}
@@ -223,6 +233,9 @@ export default function WorkoutsScreen() {
           )}
         </View>
       </ScrollView>
+
+      {/* FAB for creating new plans */}
+      <FAB icon="+" onPress={() => router.push('/plan-builder')} />
     </SafeAreaView>
   );
 }
@@ -278,9 +291,6 @@ const styles = StyleSheet.create({
 
   // Saved Plans Header
   savedHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     marginTop: Tokens.spacing.xl,
     marginBottom: Tokens.spacing.lg,
   },
@@ -290,17 +300,6 @@ const styles = StyleSheet.create({
     color: Tokens.text.secondary,
     letterSpacing: 0.2,
     textTransform: 'uppercase',
-  },
-  addPill: {
-    backgroundColor: Tokens.bg.elevated3,
-    borderRadius: Tokens.radius.pill,
-    paddingHorizontal: Tokens.spacing.md,
-    paddingVertical: Tokens.spacing.xs,
-  },
-  addPillText: {
-    fontSize: Tokens.fontSize.bodySmall,
-    fontWeight: Tokens.fontWeight.medium,
-    color: Tokens.accent.primary,
   },
 
   // Plan Card

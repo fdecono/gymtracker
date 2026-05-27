@@ -36,10 +36,10 @@ interface BuilderExercise {
 }
 
 const SECTION_KINDS = [
-  { kind: 'warmup' as const, label: '🔥 Warmup', name: 'Warmup' },
-  { kind: 'power' as const, label: '⚡ Power', name: 'Power' },
-  { kind: 'main' as const, label: '🏋️ Main', name: 'Main' },
-  { kind: 'aux' as const, label: '➕ Accessory', name: 'Accessory' },
+  { kind: 'warmup' as const, label: 'Warmup', name: 'Warmup' },
+  { kind: 'power' as const, label: 'Power', name: 'Power' },
+  { kind: 'main' as const, label: 'Main', name: 'Main' },
+  { kind: 'aux' as const, label: 'Accessory', name: 'Accessory' },
 ];
 
 export default function PlanBuilderScreen() {

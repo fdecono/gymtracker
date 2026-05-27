@@ -188,6 +188,10 @@ Base unit: **8px**
 6. **Motion**: 150-400ms range, ease-out — Adopted ✅
 7. **Accent colors**: Brighter for dark mode (+10-15% vs light) — Adapted (replaced blue with purple)
 
+## Feature Design Notes
+
+- [[progress-screens.md]] — Progress/stats screen UX patterns and design (researched, Phase 0-2)
+
 ## Reference Documents
 - **Master design system**: `docs/design-system.md` (full specifications)
 - Deep dive: `docs/foundation/ux-patterns.md`
