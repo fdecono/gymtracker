@@ -6,11 +6,13 @@ import {
   SafeAreaView,
   ScrollView,
   TouchableOpacity,
+  RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Session } from '@/lib/database';
 import { getSessions } from '@/lib/database-operations';
 import { Card } from '@/components/Card';
+import { EmptyState } from '@/components/EmptyState';
 import { Tokens } from '@/constants/Tokens';
 import { Typography } from '@/constants/Typography';
 
@@ -24,6 +26,7 @@ export default function HistoryScreen() {
   const router = useRouter();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Reload sessions when screen comes into focus
   useFocusEffect(
@@ -43,6 +46,12 @@ export default function HistoryScreen() {
       setLoading(false);
     }
   };
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadSessions();
+    setTimeout(() => setRefreshing(false), 500);
+  }, []);
 
   // Calculate "This week" summary
   const getThisWeekSummary = () => {
@@ -100,7 +109,16 @@ export default function HistoryScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.scrollView}>
+      <ScrollView
+        style={styles.scrollView}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Tokens.accent.primary}
+          />
+        }
+      >
         <View style={styles.content}>
           {/* Header */}
           <Text style={Typography.h1}>History</Text>
@@ -131,19 +149,13 @@ export default function HistoryScreen() {
 
           {/* Session List */}
           {sessions.length === 0 ? (
-            <Card style={styles.emptyCard}>
-              <Text style={[Typography.body, { textAlign: 'center' }]}>
-                No workouts completed yet
-              </Text>
-              <Text
-                style={[
-                  Typography.bodySmall,
-                  { textAlign: 'center', color: Tokens.text.tertiary, marginTop: Tokens.spacing.sm },
-                ]}
-              >
-                Complete a workout to see it here
-              </Text>
-            </Card>
+            <EmptyState
+              title="No workouts yet"
+              message="Complete your first workout to start tracking your fitness journey."
+              actionLabel="Start Workout"
+              onAction={() => router.push('/(tabs)/workouts')}
+              style={styles.emptyCard}
+            />
           ) : (
             sessions.map((session) => {
               const { dayName, day } = formatSessionDate(session.startedAt);

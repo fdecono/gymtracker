@@ -55,13 +55,19 @@ export default function PrescriptionEditorScreen() {
 
   // State for Sets type
   const [sets, setSets] = useState(
-    existingPrescription?.type === 'sets' ? existingPrescription.sets : 3
+    existingPrescription?.type === 'sets' && typeof existingPrescription.sets === 'number'
+      ? existingPrescription.sets
+      : 3
   );
   const [reps, setReps] = useState(
-    existingPrescription?.type === 'sets' ? existingPrescription.reps : 10
+    existingPrescription?.type === 'sets' && typeof existingPrescription.reps === 'number'
+      ? existingPrescription.reps
+      : 10
   );
   const [weight, setWeight] = useState(
-    existingPrescription?.type === 'sets' ? existingPrescription.weight : 0
+    existingPrescription?.type === 'sets' && typeof existingPrescription.weight === 'number'
+      ? existingPrescription.weight
+      : 0
   );
   const [bodyweight, setBodyweight] = useState(
     existingPrescription?.type === 'sets' ? existingPrescription.bodyweight || false : false
@@ -69,24 +75,36 @@ export default function PrescriptionEditorScreen() {
 
   // State for EMOM type
   const [minutes, setMinutes] = useState(
-    existingPrescription?.type === 'emom' ? existingPrescription.minutes : 10
+    existingPrescription?.type === 'emom' && typeof existingPrescription.minutes === 'number'
+      ? existingPrescription.minutes
+      : 10
   );
   const [repsPerMin, setRepsPerMin] = useState(
-    existingPrescription?.type === 'emom' ? existingPrescription.repsPerMin : 5
+    existingPrescription?.type === 'emom' && typeof existingPrescription.repsPerMin === 'number'
+      ? existingPrescription.repsPerMin
+      : 5
   );
   const [emomWeight, setEmomWeight] = useState(
-    existingPrescription?.type === 'emom' ? existingPrescription.weight || 0 : 0
+    existingPrescription?.type === 'emom' && typeof existingPrescription.weight === 'number'
+      ? existingPrescription.weight
+      : 0
   );
 
   // State for Duration type
   const [durationSets, setDurationSets] = useState(
-    existingPrescription?.type === 'duration' ? existingPrescription.sets : 3
+    existingPrescription?.type === 'duration' && typeof existingPrescription.sets === 'number'
+      ? existingPrescription.sets
+      : 3
   );
   const [holdSec, setHoldSec] = useState(
-    existingPrescription?.type === 'duration' ? existingPrescription.holdSec : 30
+    existingPrescription?.type === 'duration' && typeof existingPrescription.holdSec === 'number'
+      ? existingPrescription.holdSec
+      : 30
   );
   const [durationWeight, setDurationWeight] = useState(
-    existingPrescription?.type === 'duration' ? existingPrescription.weight || 0 : 0
+    existingPrescription?.type === 'duration' && typeof existingPrescription.weight === 'number'
+      ? existingPrescription.weight
+      : 0
   );
   const [durationBodyweight, setDurationBodyweight] = useState(
     existingPrescription?.type === 'duration' ? existingPrescription.bodyweight || false : false
@@ -94,7 +112,9 @@ export default function PrescriptionEditorScreen() {
 
   // State for AMRAP type
   const [capMin, setCapMin] = useState(
-    existingPrescription?.type === 'amrap' ? existingPrescription.capMin : 10
+    existingPrescription?.type === 'amrap' && typeof existingPrescription.capMin === 'number'
+      ? existingPrescription.capMin
+      : 10
   );
   const [target, setTarget] = useState(
     existingPrescription?.type === 'amrap' ? existingPrescription.target || '' : ''
@@ -151,24 +171,38 @@ export default function PrescriptionEditorScreen() {
     onChange: (val: number) => void;
     step?: number;
     min?: number;
-  }) => (
-    <View style={styles.numStepContainer}>
-      <Text style={styles.numStepLabel}>{label}</Text>
-      <View style={styles.numStepControls}>
-        <TouchableOpacity
-          style={styles.numStepButton}
-          onPress={() => onChange(Math.max(min, value - step))}
-        >
-          <Text style={styles.numStepButtonText}>−</Text>
-        </TouchableOpacity>
-        <Text style={styles.numStepValue}>{value}</Text>
-        <TouchableOpacity style={styles.numStepButton} onPress={() => onChange(value + step)}>
-          <Text style={styles.numStepButtonText}>+</Text>
-        </TouchableOpacity>
+  }) => {
+    // Ensure value is always a valid number
+    const safeValue = typeof value === 'number' && !isNaN(value) ? value : min;
+
+    return (
+      <View style={styles.numStepContainer}>
+        <Text style={styles.numStepLabel}>{label}</Text>
+        <View style={styles.numStepControls}>
+          <TouchableOpacity
+            style={styles.numStepButton}
+            onPress={() => {
+              const newValue = Math.max(min, safeValue - step);
+              onChange(newValue);
+            }}
+          >
+            <Text style={styles.numStepButtonText}>−</Text>
+          </TouchableOpacity>
+          <Text style={styles.numStepValue}>{safeValue}</Text>
+          <TouchableOpacity
+            style={styles.numStepButton}
+            onPress={() => {
+              const newValue = safeValue + step;
+              onChange(newValue);
+            }}
+          >
+            <Text style={styles.numStepButtonText}>+</Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={styles.numStepStep}>±{step}</Text>
       </View>
-      <Text style={styles.numStepStep}>±{step}</Text>
-    </View>
-  );
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>

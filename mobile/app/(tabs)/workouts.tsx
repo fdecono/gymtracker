@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   SafeAreaView,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -17,8 +18,10 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { SectionPill } from '@/components/SectionPill';
 import { FAB } from '@/components/FAB';
+import { EmptyState } from '@/components/EmptyState';
 import { Tokens } from '@/constants/Tokens';
 import { Typography } from '@/constants/Typography';
+import { errorHaptic, lightHaptic } from '@/lib/haptics';
 
 /**
  * Home / Workouts Screen
@@ -30,6 +33,7 @@ export default function WorkoutsScreen() {
   const router = useRouter();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     loadPlans();
@@ -61,6 +65,12 @@ export default function WorkoutsScreen() {
       setLoading(false);
     }
   };
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadPlans();
+    setTimeout(() => setRefreshing(false), 500); // Brief delay for UX
+  }, []);
 
   const todaysPlan = plans.find((p) => p.isActive);
   const savedPlans = plans.filter((p) => !p.isActive);
@@ -115,6 +125,7 @@ export default function WorkoutsScreen() {
   };
 
   const handleDeletePlan = (plan: Plan) => {
+    errorHaptic(); // Warning haptic for destructive action
     Alert.alert(
       'Delete Plan',
       `Are you sure you want to delete "${plan.name}"? This cannot be undone.`,
@@ -140,6 +151,7 @@ export default function WorkoutsScreen() {
 
   const handleDuplicatePlan = (plan: Plan) => {
     try {
+      lightHaptic(); // Light feedback for action
       const duplicatedPlan: Plan = {
         ...plan,
         id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
@@ -170,6 +182,7 @@ export default function WorkoutsScreen() {
 
   const handleSetActivePlan = (plan: Plan) => {
     try {
+      lightHaptic(); // Light feedback for action
       setActivePlan('demo-user', plan.id);
       console.log('⭐ Active plan set:', plan.name);
       loadPlans(); // Refresh list
@@ -191,7 +204,16 @@ export default function WorkoutsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.scrollView}>
+      <ScrollView
+        style={styles.scrollView}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Tokens.accent.primary}
+          />
+        }
+      >
         <View style={styles.content}>
           {/* Header */}
           <Text style={styles.dateLabel}>{dateLabel}</Text>
@@ -324,17 +346,13 @@ export default function WorkoutsScreen() {
 
           {/* Empty State */}
           {plans.length === 0 && (
-            <Card style={{ marginTop: Tokens.spacing.xl }}>
-              <Text style={[Typography.body, { textAlign: 'center' }]}>
-                No plans yet
-              </Text>
-              <Button
-                title="Upload your first plan"
-                onPress={() => console.log('Navigate to upload')}
-                variant="primary"
-                style={{ marginTop: Tokens.spacing.lg }}
-              />
-            </Card>
+            <EmptyState
+              title="No workout plans yet"
+              message="Create your first plan to start tracking your workouts and progress."
+              actionLabel="Create Plan"
+              onAction={() => router.push('/plan-builder')}
+              style={{ marginTop: Tokens.spacing.xl }}
+            />
           )}
         </View>
       </ScrollView>

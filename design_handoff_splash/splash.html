@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GymTracker Splash · v10</title>
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #000; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+
+    .splash {
+      position: fixed; inset: 0; overflow: hidden;
+      background: radial-gradient(ellipse 70% 60% at 50% 42%, #3A1E78 0%, #1F0D52 50%, #0B0420 100%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .splash::before {
+      content: ''; position: absolute; inset: 0;
+      background:
+        radial-gradient(circle at 18% 75%, rgba(167,139,250,0.18) 0%, transparent 35%),
+        radial-gradient(circle at 85% 22%, rgba(167,139,250,0.12) 0%, transparent 30%);
+      pointer-events: none;
+    }
+
+    .wordmark {
+      position: relative; z-index: 1;
+      font-size: 62px; font-weight: 800; letter-spacing: -1.8px;
+      line-height: 1; white-space: nowrap;
+      display: inline-flex;
+    }
+    .wordmark > span {
+      display: inline-block;
+      opacity: 0;
+    }
+    .gym {
+      color: #000;
+      -webkit-text-stroke: 1.8px #6B47C7;
+      paint-order: stroke fill;
+    }
+    .tracker {
+      color: #6B47C7;
+      -webkit-text-stroke: 1px #000;
+      paint-order: stroke fill;
+    }
+    .letter-G  { --gt-center: 154px; text-shadow: 0 6px 22px rgba(0,0,0,0.55);
+                 animation: gtIn 1.6s cubic-bezier(0.7, 0, 0.25, 1) 0.15s forwards; }
+    .letter-T  { --gt-center:  28px; text-shadow: 0 6px 24px rgba(107,71,199,0.55);
+                 animation: gtIn 1.6s cubic-bezier(0.7, 0, 0.25, 1) 0.15s forwards; }
+    .letter-ym     { animation: letterFill 0.55s ease-out 1.6s forwards; }
+    .letter-racker { animation: letterFill 0.55s ease-out 1.7s forwards; }
+
+    .footer {
+      position: absolute; bottom: 56px; left: 0; right: 0;
+      text-align: center;
+      font-size: 11px; font-weight: 500; letter-spacing: 1.8px;
+      color: rgba(255,255,255,0.42);
+      text-transform: uppercase;
+      opacity: 0;
+      animation: tagFade 0.7s ease-out 2.3s forwards;
+    }
+    .footer b { color: rgba(255,255,255,0.72); font-weight: 600; }
+
+    @keyframes gtIn {
+      0%   { opacity: 0; transform: translateX(var(--gt-center)) translateY(6px); }
+      18%  { opacity: 1; transform: translateX(var(--gt-center)) translateY(0); }
+      45%  { opacity: 1; transform: translateX(var(--gt-center)) translateY(0); }
+      100% { opacity: 1; transform: translateX(0) translateY(0); }
+    }
+    @keyframes letterFill {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes tagFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 0.9; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wordmark > span, .footer {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="splash">
+    <div class="wordmark">
+      <span class="gym letter-G">G</span>
+      <span class="gym letter-ym">ym</span>
+      <span class="tracker letter-T">T</span>
+      <span class="tracker letter-racker">racker</span>
+    </div>
+    <div class="footer">Developed by <b>Fefi</b></div>
+  </div>
+</body>
+</html>

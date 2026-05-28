@@ -189,9 +189,12 @@ export default function PlanBuilderScreen() {
       })
     );
 
-    // Open prescription editor for the new exercise
+    // Open prescription editor for the new exercise with default prescription
+    const defaultPrescription = { type: 'sets', sets: 3, reps: 10, weight: 0, bodyweight: false };
     setTimeout(() => {
-      router.push(`/prescription-editor?exerciseName=${encodeURIComponent(exerciseName)}&sectionId=${sectionId}&exerciseId=${newExerciseId}`);
+      router.push(
+        `/prescription-editor?exerciseName=${encodeURIComponent(exerciseName)}&sectionId=${sectionId}&exerciseId=${newExerciseId}&existingRx=${encodeURIComponent(JSON.stringify(defaultPrescription))}`
+      );
     }, 100);
   };
 

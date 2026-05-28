@@ -1,11 +1,12 @@
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { initDatabase } from '@/lib/database';
+import { SplashScreen as CustomSplashScreen } from '@/components/SplashScreen';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -24,6 +25,8 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
+  const [showCustomSplash, setShowCustomSplash] = useState(true);
+  const [appReady, setAppReady] = useState(false);
 
   // Expo Router uses Error Boundaries to catch errors in the navigation tree.
   useEffect(() => {
@@ -39,12 +42,25 @@ export default function RootLayout() {
         console.error('Failed to initialize database:', err);
       }
 
+      // Hide the default Expo splash screen
       SplashScreen.hideAsync();
+
+      // Mark app as ready
+      setAppReady(true);
     }
   }, [loaded]);
 
+  const handleSplashComplete = () => {
+    setShowCustomSplash(false);
+  };
+
   if (!loaded) {
     return null;
+  }
+
+  // Show custom splash screen during app initialization
+  if (showCustomSplash) {
+    return <CustomSplashScreen onAnimationComplete={handleSplashComplete} />;
   }
 
   return <RootLayoutNav />;

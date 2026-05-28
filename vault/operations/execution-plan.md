@@ -2,10 +2,10 @@
 title: Execution Plan
 type: execution-plan
 current-phase: "Phase 1 — Mobile App (Expo/React Native)"
-last-updated: 2026-05-27
+last-updated: 2026-05-28
 pivot-date: 2026-05-08
 pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
-session: 4
+session: 5
 ---
 
 # Execution Plan
@@ -77,9 +77,10 @@ session: 4
 | 1C.1 | Progress charts (Volume + e1RM + PRs) | not-started | — | 1E.7 | — |
 | 1C.2 | Active workout - Focus variant | not-started | — | 1E.4 | — |
 | 1C.3 | Active workout - Ledger variant | not-started | — | 1E.4 | — |
-| 1C.4 | Haptic feedback (set complete, PR achieved) | not-started | — | 1E.4 | — |
-| 1C.5 | Rest timer with notifications | not-started | — | 1E.4 | — |
-| 1C.6 | Animations + gestures (swipe, pull-to-refresh) | not-started | — | 1E.7 | — |
+| 1C.4 | Haptic feedback (set complete, PR achieved) | done | 2026-05-28 | 1E.4 | — |
+| 1C.5 | ~~Rest timer with notifications~~ | skipped | — | — | Not worth effort |
+| 1C.6 | Animations + gestures (pull-to-refresh, empty states) | done | 2026-05-28 | 1E.7 | — |
+| 1C.7 | Splash screen animation | done | 2026-05-28 | — | — |
 
 ### 1D. iOS Build & Distribution
 
@@ -125,15 +126,15 @@ session: 4
 ## Known Issues (Open)
 
 ### High Priority
-1. **No edit existing plan functionality** - Can only create new plans, not edit/delete/duplicate them
+None - All critical features implemented!
 
 ### Medium Priority
-2. **Seed data disabled** - Old v1 seed data conflicts with v2 schema; needs updating
-3. **No workout preview screen yet** - Can view in Progress → exercise detail, but no plan preview modal
+1. **Seed data disabled** - Old v1 seed data conflicts with v2 schema; needs updating
+2. **Parser tab hidden** - WhatsApp parser functionality disabled for now
 
 ### Low Priority
-4. **Metro port mismatch** - Backend on 8081, Metro on 8084 (cosmetic, doesn't affect functionality)
-5. **No emoji support** - App renders emoji as '[?]' - all emojis removed per user request
+3. **Metro port mismatch** - Backend on 8081, Metro on 8084 (cosmetic, doesn't affect functionality)
+4. **No emoji support** - App renders emoji as '[?]' - all emojis removed per user request
 
 ## Known Issues (Resolved)
 1. ✅ Exercise creation failing - Fixed schema column mismatch (muscle_group → muscle, description → notes)
@@ -146,6 +147,9 @@ session: 4
 8. ✅ Session save failing (schema mismatch) - Fixed rx_data JSON storage + row_index column
 9. ✅ Session summary grid layout broken - Fixed calc() to dynamic width calculation
 10. ✅ Emoji rendering as '[?]' - All emojis removed, replaced with text/visual indicators
+11. ✅ No edit existing plan functionality - Added full plan management (edit/delete/duplicate/preview/set active)
+12. ✅ NaN values in prescription editor - Fixed state initialization with type guards
+13. ✅ Parser tab visible - Hidden from navigation (href: null)
 
 ---
 

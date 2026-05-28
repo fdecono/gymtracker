@@ -16,6 +16,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Tokens } from '@/constants/Tokens';
 import { Typography } from '@/constants/Typography';
+import { mediumHaptic, successHaptic } from '@/lib/haptics';
 
 /**
  * Active Session Screen
@@ -86,6 +87,7 @@ export default function ActiveSessionScreen() {
       // Start rest timer if marking as done
       if (!prev.exercises[exerciseIdx].rows[rowIdx].done) {
         setRestSecondsLeft(90); // Default 90s rest
+        mediumHaptic(); // Haptic feedback for completing a set
       }
 
       return updated;
@@ -176,6 +178,13 @@ export default function ActiveSessionScreen() {
         };
       }),
     };
+
+    // Haptic feedback for workout completion
+    if (prExerciseIds.length > 0) {
+      successHaptic(); // Success pattern if PRs achieved
+    } else {
+      mediumHaptic(); // Medium feedback for regular completion
+    }
 
     // Navigate to summary
     router.push(`/session-summary?metricsData=${encodeURIComponent(JSON.stringify(summaryData))}`);

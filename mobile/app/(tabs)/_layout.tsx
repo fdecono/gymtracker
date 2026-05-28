@@ -80,18 +80,11 @@ export default function TabLayout() {
         }}
       />
 
-      {/* Parser Test Tab (temporary) */}
+      {/* Hide parser-test and template screens */}
       <Tabs.Screen
         name="parser-test"
         options={{
-          title: 'Parser',
-          tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{ ios: 'text.bubble', android: 'message', web: 'message' }}
-              tintColor={color}
-              size={24}
-            />
-          ),
+          href: null, // Hide from tabs
         }}
       />
 

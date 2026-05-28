@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   TouchableOpacity,
   SectionList,
+  RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { getExercises, searchExercises } from '@/lib/database-operations';
@@ -15,6 +16,7 @@ import { MUSCLE_GROUPS, MuscleGroup } from '@/constants/MuscleGroups';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { FAB } from '@/components/FAB';
+import { EmptyState } from '@/components/EmptyState';
 import { Tokens } from '@/constants/Tokens';
 import { Typography } from '@/constants/Typography';
 
@@ -22,6 +24,7 @@ export default function ExercisesScreen() {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
 
   // Reload exercises when screen comes into focus
@@ -43,6 +46,12 @@ export default function ExercisesScreen() {
       setLoading(false);
     }
   };
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadExercises();
+    setTimeout(() => setRefreshing(false), 500);
+  }, []);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -145,22 +154,29 @@ export default function ExercisesScreen() {
           renderSectionHeader={renderSectionHeader}
           stickySectionHeadersEnabled={false}
           contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={Tokens.accent.primary}
+            />
+          }
           ListEmptyComponent={
-            <Card style={styles.emptyCard}>
-              <Text style={[Typography.body, { textAlign: 'center' }]}>
-                {searchQuery ? 'No exercises found' : 'No exercises yet'}
-              </Text>
-              {!searchQuery && (
-                <Text
-                  style={[
-                    Typography.bodySmall,
-                    { textAlign: 'center', marginTop: Tokens.spacing.sm },
-                  ]}
-                >
-                  Add your first exercise to get started
-                </Text>
-              )}
-            </Card>
+            searchQuery ? (
+              <EmptyState
+                title="No exercises found"
+                message={`Try searching for a different name or muscle group.`}
+                style={styles.emptyCard}
+              />
+            ) : (
+              <EmptyState
+                title="No exercises yet"
+                message="Build your exercise library to use in your workout plans."
+                actionLabel="Add Exercise"
+                onAction={() => router.push('/exercise-form')}
+                style={styles.emptyCard}
+              />
+            )
           }
         />
       </View>
