@@ -217,20 +217,56 @@ export function savePlan(plan: Plan): void {
       );
 
       section.exercises.forEach((exercise) => {
-        // V2 schema: Store as prescription (default to 'sets' type for legacy data)
-        // TODO: Update plan builder to create proper Prescription objects
+        // V2 schema: Store prescription based on type
         const rxType = 'rx' in exercise ? exercise.rx.type : 'sets';
+        const rx = 'rx' in exercise ? exercise.rx : null;
 
-        // Legacy support: convert targetSets/targetReps/targetWeight to rx_* columns
-        const rxSets = 'targetSets' in exercise ? exercise.targetSets : ('rx' in exercise && exercise.rx.type === 'sets' ? exercise.rx.sets : 3);
-        const rxReps = 'targetReps' in exercise ? parseInt(exercise.targetReps as string) || 10 : ('rx' in exercise && exercise.rx.type === 'sets' ? exercise.rx.reps : 10);
-        const rxWeight = 'targetWeight' in exercise ? exercise.targetWeight : ('rx' in exercise && exercise.rx.type === 'sets' ? exercise.rx.weight : 0);
+        // Extract prescription fields based on type
+        let rxSets = null, rxReps = null, rxWeight = null, rxBodyweight = 0, rxRamping = 0;
+        let rxMinutes = null, rxRepsPerMin = null, rxEmomWeight = null;
+        let rxDurationSets = null, rxHoldSec = null, rxDurationWeight = null, rxDurationBodyweight = 0;
+        let rxCapMin = null, rxTarget = null;
+
+        if (rx) {
+          switch (rx.type) {
+            case 'sets':
+              rxSets = rx.sets;
+              rxReps = rx.reps;
+              rxWeight = rx.weight || null;
+              rxBodyweight = boolToInt(rx.bodyweight || false);
+              rxRamping = boolToInt(rx.ramping || false);
+              break;
+            case 'emom':
+              rxMinutes = rx.minutes;
+              rxRepsPerMin = rx.repsPerMin;
+              rxEmomWeight = rx.weight || null;
+              break;
+            case 'duration':
+              rxDurationSets = rx.sets;
+              rxHoldSec = rx.holdSec;
+              rxDurationWeight = rx.weight || null;
+              rxDurationBodyweight = boolToInt(rx.bodyweight || false);
+              break;
+            case 'amrap':
+              rxCapMin = rx.capMin;
+              rxTarget = rx.target || null;
+              break;
+          }
+        } else {
+          // Legacy support: convert targetSets/targetReps/targetWeight
+          rxSets = 'targetSets' in exercise ? exercise.targetSets : 3;
+          rxReps = 'targetReps' in exercise ? parseInt(exercise.targetReps as string) || 10 : 10;
+          rxWeight = 'targetWeight' in exercise ? exercise.targetWeight : 0;
+        }
 
         db.runSync(
           `INSERT INTO plan_exercises (
             id, section_id, exercise_id, exercise_name, order_index,
-            rx_type, rx_sets, rx_reps, rx_weight, notes
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            rx_type, rx_sets, rx_reps, rx_weight, rx_bodyweight, rx_ramping,
+            rx_minutes, rx_reps_per_min, rx_emom_weight,
+            rx_duration_sets, rx_hold_sec, rx_duration_weight, rx_duration_bodyweight,
+            rx_cap_min, rx_target, notes
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             exercise.id,
             section.id,
@@ -238,9 +274,10 @@ export function savePlan(plan: Plan): void {
             exercise.exerciseName,
             exercise.orderIndex,
             rxType,
-            rxSets,
-            rxReps,
-            rxWeight ?? null,
+            rxSets, rxReps, rxWeight, rxBodyweight, rxRamping,
+            rxMinutes, rxRepsPerMin, rxEmomWeight,
+            rxDurationSets, rxHoldSec, rxDurationWeight, rxDurationBodyweight,
+            rxCapMin, rxTarget,
             exercise.notes ?? null,
           ]
         );

@@ -2,10 +2,10 @@
 title: Execution Plan
 type: execution-plan
 current-phase: "Phase 1 — Mobile App (Expo/React Native)"
-last-updated: 2026-05-28
+last-updated: 2026-06-01
 pivot-date: 2026-05-08
 pivot-reason: "Switched from Next.js PWA to Expo for native mobile UX"
-session: 5
+session: 6
 ---
 
 # Execution Plan
@@ -86,10 +86,19 @@ session: 5
 
 | ID | Task | Status | Completed | Depends On | Blocks |
 |----|------|--------|-----------|------------|--------|
-| 1D.1 | EAS Build configuration (iOS) | not-started | — | 1E.7 | 1D.2 |
-| 1D.2 | App Store Connect setup | not-started | — | 1D.1 | 1D.3 |
-| 1D.3 | TestFlight distribution | not-started | — | 1D.2 | — |
-| 1D.4 | EAS Update setup (OTA updates) | not-started | — | 1D.1 | — |
+| 1D.1 | Local iOS build (free Apple Developer) | done | 2026-06-01 | 1E.7 | — |
+| 1D.2 | EAS Build configuration (iOS) | not-started | — | 1E.7 | 1D.3 |
+| 1D.3 | App Store Connect setup | not-started | — | 1D.2 | 1D.4 |
+| 1D.4 | TestFlight distribution | not-started | — | 1D.3 | — |
+| 1D.5 | EAS Update setup (OTA updates) | not-started | — | 1D.2 | — |
+
+### 1F. Content & Data
+
+| ID | Task | Status | Completed | Depends On | Blocks |
+|----|------|--------|-----------|------------|--------|
+| 1F.1 | Seed exercise library (65 exercises) | done | 2026-06-01 | 1E.1 | 1F.2 |
+| 1F.2 | Seed workout routines (10 days) | done | 2026-06-01 | 1F.1 | — |
+| 1F.3 | Update seed data for v2 schema | done | 2026-06-01 | 1A.6 | — |
 
 ---
 
@@ -114,12 +123,12 @@ session: 5
 ---
 
 ## Unblocked Now
-- **1C.***: Advanced Features (all core screens complete)
-- **1D.1**: iOS Build (MVP feature-complete)
-- **Plan Management**: Edit/delete/duplicate plans (user requested)
+- **1C.***: Advanced Features (charts, alternative views)
+- **1D.2**: EAS Build (after local build success)
+- **1D.3**: TestFlight distribution (requires $99 Apple Developer Program)
 
 ## Blocked
-- None - MVP v2 complete!
+- None
 
 ---
 
@@ -129,11 +138,11 @@ session: 5
 None - All critical features implemented!
 
 ### Medium Priority
-1. **Seed data disabled** - Old v1 seed data conflicts with v2 schema; needs updating
-2. **Parser tab hidden** - WhatsApp parser functionality disabled for now
+1. **Parser tab hidden** - WhatsApp parser functionality disabled for now
+2. **Weekly certificate rebuild** - Free Apple Developer certs expire every 7 days
 
 ### Low Priority
-3. **Metro port mismatch** - Backend on 8081, Metro on 8084 (cosmetic, doesn't affect functionality)
+3. **Metro/Backend port conflict** - Backend on 8081 conflicts with Metro; workaround: stop backend when running app
 4. **No emoji support** - App renders emoji as '[?]' - all emojis removed per user request
 
 ## Known Issues (Resolved)
@@ -150,6 +159,8 @@ None - All critical features implemented!
 11. ✅ No edit existing plan functionality - Added full plan management (edit/delete/duplicate/preview/set active)
 12. ✅ NaN values in prescription editor - Fixed state initialization with type guards
 13. ✅ Parser tab visible - Hidden from navigation (href: null)
+14. ✅ Seed data disabled - Implemented v2-compatible seed with 65 exercises + 10 workout routines
+15. ✅ savePlan only handles 'sets' prescriptions - Updated to support all 4 prescription types (sets, emom, duration, amrap)
 
 ---
 

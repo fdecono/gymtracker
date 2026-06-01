@@ -7,6 +7,7 @@ import 'react-native-reanimated';
 import { useColorScheme } from '@/components/useColorScheme';
 import { initDatabase } from '@/lib/database';
 import { SplashScreen as CustomSplashScreen } from '@/components/SplashScreen';
+import { seedExercises, seedWorkoutRoutines } from '@/lib/seed-data';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -38,6 +39,10 @@ export default function RootLayout() {
       // Initialize database
       try {
         initDatabase();
+        // Seed exercise library if empty
+        seedExercises();
+        // Seed workout routines if empty
+        seedWorkoutRoutines();
       } catch (err) {
         console.error('Failed to initialize database:', err);
       }

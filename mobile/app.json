@@ -8,11 +8,9 @@
     "scheme": "gymtracker",
     "userInterfaceStyle": "dark",
     "ios": {
-      "bundleIdentifier": "com.gymtracker.app",
-      "supportsTablet": false,
-      "infoPlist": {
-        "UIBackgroundModes": ["fetch", "remote-notification"]
-      }
+      "bundleIdentifier": "com.fefi.gymtracker",
+      "buildNumber": "1",
+      "supportsTablet": false
     },
     "android": {
       "adaptiveIcon": {
